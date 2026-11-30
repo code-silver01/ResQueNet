@@ -98,7 +98,17 @@ export default function ReportPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: reportText }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: any;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          !res.ok
+            ? `Server returned status ${res.status}. Service may be starting up.`
+            : `Invalid response from server.`
+        );
+      }
       if (data.success && data.incident) {
         const inc = data.incident;
         setFormData({
@@ -176,7 +186,18 @@ export default function ReportPage() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: any;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          !res.ok
+            ? `Server returned HTTP ${res.status}. If deployed on Render/cloud, the container may still be spinning up.`
+            : `Server returned non-JSON response: ${rawText.slice(0, 100)}`
+        );
+      }
+
       if (data.success && data.id) {
         router.push(`/agent/${data.id}`);
       } else {

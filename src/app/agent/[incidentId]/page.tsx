@@ -98,7 +98,17 @@ export default function AgentRunPage({ params }: { params: Promise<PageParams> }
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ requestId: approvalData.requestId }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: any;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          !res.ok
+            ? `Server returned HTTP ${res.status}. If deployed on Render, the instance may be starting.`
+            : `Invalid response format from server.`
+        );
+      }
 
       if (data.success && data.result && data.result.success) {
         setStatus("submitted");

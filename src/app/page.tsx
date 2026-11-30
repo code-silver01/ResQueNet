@@ -16,7 +16,17 @@ export default function HomePage() {
     setDemoError(null);
     try {
       const res = await fetch("/api/demo/flood", { method: "POST" });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: any;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          !res.ok
+            ? `Server status HTTP ${res.status}. If deployed on Render, the free instance may take ~30s to wake up.`
+            : `Server returned non-JSON response.`
+        );
+      }
       if (data.success && data.incidentId) {
         router.push(`/agent/${data.incidentId}`);
       } else {
