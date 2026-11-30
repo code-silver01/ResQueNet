@@ -1,15 +1,21 @@
-# Official Playwright image with pre-installed Chromium and Linux dependencies
-FROM mcr.microsoft.com/playwright:v1.49.0-jammy
+# Official Playwright image with pre-installed system dependencies
+FROM mcr.microsoft.com/playwright:v1.50.0-jammy
 
 WORKDIR /app
 
-# Copy dependency specifications
+# Install native compilation tools for better-sqlite3
+RUN apt-get update && apt-get install -y python3 build-essential && rm -rf /var/lib/apt/lists/*
+
+# Copy package manifests
 COPY package*.json ./
 
-# Install dependencies (including better-sqlite3 native build tools)
-RUN npm ci
+# Install npm dependencies (using npm install for cross-platform resilience)
+RUN npm install
 
-# Copy application source
+# Ensure Playwright Chromium browser binary is installed
+RUN npx playwright install chromium
+
+# Copy application code
 COPY . .
 
 # Set environment defaults
@@ -18,11 +24,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PLAYWRIGHT_HEADLESS=true
 ENV NEXT_PUBLIC_BASE_URL=http://localhost:3000
 
-# Build Next.js application
+# Build Next.js
 RUN npm run build
 
 # Expose server port
 EXPOSE 3000
 
-# Launch production server
+# Start production server
 CMD ["npm", "run", "start"]
