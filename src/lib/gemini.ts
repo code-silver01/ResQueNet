@@ -69,7 +69,7 @@ export function heuristicExtract(text: string): IncidentExtraction {
   }
 
   // Location text
-  let location_text = "Flooded Road Sector";
+  let location_text = "Location to be confirmed";
   const locMatch = text.match(/(?:near|at|around|on|in)\s+([^,.]+)/i);
   if (locMatch && locMatch[1]) {
     location_text = locMatch[1].trim();
@@ -77,14 +77,28 @@ export function heuristicExtract(text: string): IncidentExtraction {
 
   // Injuries text
   let injuries_text = "";
-  if (lower.includes("medical help") || lower.includes("cannot walk") || lower.includes("elderly")) {
-    injuries_text = "Elderly individual non-ambulatory; requires medical evaluation and mobility assistance.";
+  if (lower.includes("drowning") || lower.includes("swallowed water") || lower.includes("submerged")) {
+    injuries_text = "Acute drowning risk; survivor immersed in water, potential water inhalation.";
+  } else if (lower.includes("cannot walk") || lower.includes("wheelchair") || lower.includes("bedridden")) {
+    injuries_text = "Non-ambulatory survivor requiring stretcher or wheelchair evacuation.";
+  } else if (lower.includes("elderly")) {
+    injuries_text = "Elderly individual requiring physical assistance and medical check.";
+  } else if (lower.includes("bleed") || lower.includes("head") || lower.includes("wound") || lower.includes("fracture") || lower.includes("broken")) {
+    injuries_text = "Physical trauma / bleeding reported, requires emergency paramedic care.";
+  } else if (lower.includes("medical help") || lower.includes("doctor") || lower.includes("medicine")) {
+    injuries_text = "Urgent medical attention requested by caller.";
   }
 
   // Hazards
   let hazards = "";
-  if (lower.includes("flood")) {
+  if (lower.includes("drowning")) {
+    hazards = "Immediate drowning hazard, deep turbulent water.";
+  } else if (lower.includes("flood") || lower.includes("water") || lower.includes("submerged")) {
     hazards = "Rising flood waters, submerged roadway, potential debris.";
+  } else if (lower.includes("fire") || lower.includes("smoke")) {
+    hazards = "Active fire, toxic smoke, burn risk.";
+  } else if (lower.includes("collapse") || lower.includes("rubble") || lower.includes("trapped")) {
+    hazards = "Structural collapse, pinned by debris.";
   }
 
   return {

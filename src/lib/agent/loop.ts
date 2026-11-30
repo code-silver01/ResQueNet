@@ -12,7 +12,7 @@ export interface AgentLoopResult {
   filledFormScreenshot: string;
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
 
 export async function runAgentLoop(
   incidentId: string,
@@ -47,7 +47,9 @@ export async function runAgentLoop(
     logStepToDb(incidentId, requestId, step);
   };
 
-  const isHeadless = process.env.PLAYWRIGHT_HEADLESS !== "false";
+  const rawEnv = (process.env.PLAYWRIGHT_HEADLESS || "").trim().toLowerCase();
+  const isHeadless = rawEnv === "true";
+  console.log(`[Playwright Agent] Launching Chromium: headless=${isHeadless} (PLAYWRIGHT_HEADLESS=${process.env.PLAYWRIGHT_HEADLESS})`);
   let browser: Browser | null = null;
 
   try {
@@ -194,10 +196,10 @@ export async function runAgentLoop(
     // ─────────────────────────────────────────────────────────────
     emit({ type: "tool_start", tool: "fill_rescue_form" });
     await page.goto(`${BASE_URL}/portals/rescue/request?rq_id=${requestId}`, {
-      waitUntil: "networkidle",
-      timeout: 12000,
+      waitUntil: "domcontentloaded",
+      timeout: 8000,
     });
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(400);
 
     // Fill form fields
     const safeFill = async (selector: string, val: string) => {
@@ -316,13 +318,15 @@ export async function submitAfterApproval(
     },
   });
 
-  const isHeadless = process.env.PLAYWRIGHT_HEADLESS !== "false";
+  const rawEnv = (process.env.PLAYWRIGHT_HEADLESS || "").trim().toLowerCase();
+  const isHeadless = rawEnv === "true";
+  console.log(`[Playwright Agent] Launching Chromium: headless=${isHeadless} (PLAYWRIGHT_HEADLESS=${process.env.PLAYWRIGHT_HEADLESS})`);
   let browser: Browser | null = null;
 
   try {
     browser = await chromium.launch({
       headless: isHeadless,
-      slowMo: isHeadless ? 0 : 500,
+      slowMo: isHeadless ? 0 : 150,
     });
 
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -334,9 +338,11 @@ export async function submitAfterApproval(
     const mobilityCount = incident ? Number(incident.mobility_assistance_count || 0) : 1;
 
     await page.goto(`${BASE_URL}/portals/rescue/request?rq_id=${requestId}`, {
-      waitUntil: "networkidle",
-      timeout: 15000,
+      waitUntil: "domcontentloaded",
+      timeout: 8000,
     });
+
+    await page.waitForSelector("#submit-request-btn", { timeout: 6000 }).catch(() => {});
 
     // Ensure fields are populated
     await page.fill("#request_id", requestId).catch(() => {});
@@ -350,8 +356,6 @@ export async function submitAfterApproval(
     if (needs.includes("water_rescue")) await page.check('[value="water_rescue"]').catch(() => {});
     if (needs.includes("medical")) await page.check('[value="medical_urgent"]').catch(() => {});
     if (mobilityCount > 0) await page.check('[value="mobility_assistance"]').catch(() => {});
-
-    await page.waitForTimeout(500);
 
     // CLICK SUBMIT BUTTON
     emit({
@@ -367,7 +371,10 @@ export async function submitAfterApproval(
     });
 
     await page.click("#submit-request-btn");
-    await page.waitForTimeout(2500);
+
+    // Wait for the portal to generate and display the confirmation card
+    await page.waitForSelector("#confirmation-message", { timeout: 6000 }).catch(() => {});
+    await page.waitForTimeout(600);
 
     const ssSubmitted = await takeAgentScreenshot(page, "submission_confirmed");
 

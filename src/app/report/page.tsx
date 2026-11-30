@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import SafetyBanner from "@/components/SafetyBanner";
 import Navbar from "@/components/Navbar";
+import VoiceIntakeModal from "@/components/VoiceIntakeModal";
 import { findCoordinates } from "@/lib/locations";
 import { computePriority } from "@/lib/priority";
 
@@ -14,6 +15,7 @@ export default function ReportPage() {
   const router = useRouter();
 
   // Intake State
+  const [intakeMode, setIntakeMode] = useState<"text" | "voice">("text");
   const [reportText, setReportText] = useState("");
   const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
@@ -57,6 +59,28 @@ export default function ReportPage() {
 
   const handleUseSample = () => {
     setReportText(SAMPLE_FLOOD_REPORT);
+  };
+
+  const handleVoiceTriageComplete = (inc: any, spokenTranscript: string) => {
+    setReportText(spokenTranscript);
+    if (inc) {
+      setFormData({
+        incident_type: inc.incident_type || "flood",
+        people_count: typeof inc.people_count === "number" && inc.people_count > 0 ? inc.people_count : 1,
+        location_text: inc.location_text || "Location to be confirmed",
+        needs: inc.needs && inc.needs.length > 0 ? inc.needs : ["water_rescue"],
+        mobility_assistance_count: Number(inc.mobility_assistance_count) || 0,
+        injuries_text: inc.injuries_text || "",
+        hazards: inc.hazards || "",
+        medical_consent: true,
+      });
+
+      const found = findCoordinates(inc.location_text);
+      if (found) {
+        setCoords({ lat: found.lat, lng: found.lng, source: found.label });
+      }
+      setExtracted(true);
+    }
   };
 
   const handleExtract = async () => {
@@ -191,55 +215,93 @@ export default function ReportPage() {
           </p>
         </div>
 
-        {/* Report Input Box */}
-        <div className="bg-white dark:bg-[#1E1F23] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm mb-8">
-          <label htmlFor="report_text" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-            Disaster Situation Narrative
-          </label>
-          <textarea
-            id="report_text"
-            rows={4}
-            value={reportText}
-            onChange={(e) => setReportText(e.target.value)}
-            placeholder="Describe what is happening, where you are, how many people are with you, and any injuries or immediate dangers..."
-            className="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#282A2E] text-slate-900 dark:text-slate-100 rounded-2xl p-3.5 text-sm focus:ring-2 focus:ring-[#4285F4] focus:border-[#4285F4] outline-none transition"
-          />
-
-          {extractError && (
-            <div className="mt-3 bg-red-50 dark:bg-red-950/60 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-800 text-xs p-3 rounded-xl font-medium">
-              {extractError}
-            </div>
-          )}
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={handleUseSample}
-              className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 transition"
-            >
-              📋 Use Sample Flood Report
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExtract}
-              disabled={extracting}
-              className="bg-[#4285F4] hover:bg-[#3367D6] text-white font-bold py-2.5 px-6 rounded-xl shadow-xs transition text-sm flex items-center gap-2 disabled:opacity-50"
-            >
-              {extracting ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Extracting with Gemini...</span>
-                </>
-              ) : (
-                <>
-                  <span>🔍</span>
-                  <span>Extract & Analyse Incident →</span>
-                </>
-              )}
-            </button>
-          </div>
+        {/* Intake Mode Toggle */}
+        <div className="flex items-center gap-2 mb-6 p-1.5 bg-slate-200/70 dark:bg-slate-800/80 rounded-2xl w-fit border border-slate-300/60 dark:border-slate-700">
+          <button
+            type="button"
+            onClick={() => setIntakeMode("text")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+              intakeMode === "text"
+                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            }`}
+          >
+            <span>📝</span>
+            <span>Standard Text Intake</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIntakeMode("voice")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+              intakeMode === "voice"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            }`}
+          >
+            <span>🎙️</span>
+            <span>Voice Distress Intake</span>
+            <span className="text-[10px] bg-emerald-500 text-white px-2 py-0.5 rounded-full font-extrabold uppercase">
+              ElevenLabs
+            </span>
+          </button>
         </div>
+
+        {/* Voice Intake Mode */}
+        {intakeMode === "voice" && (
+          <VoiceIntakeModal onTriageComplete={handleVoiceTriageComplete} />
+        )}
+
+        {/* Text Intake Mode */}
+        {intakeMode === "text" && (
+          <div className="bg-white dark:bg-[#1E1F23] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm mb-8">
+            <label htmlFor="report_text" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+              Disaster Situation Narrative
+            </label>
+            <textarea
+              id="report_text"
+              rows={4}
+              value={reportText}
+              onChange={(e) => setReportText(e.target.value)}
+              placeholder="Describe what is happening, where you are, how many people are with you, and any injuries or immediate dangers..."
+              className="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#282A2E] text-slate-900 dark:text-slate-100 rounded-2xl p-3.5 text-sm focus:ring-2 focus:ring-[#4285F4] focus:border-[#4285F4] outline-none transition"
+            />
+
+            {extractError && (
+              <div className="mt-3 bg-red-50 dark:bg-red-950/60 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-800 text-xs p-3 rounded-xl font-medium">
+                {extractError}
+              </div>
+            )}
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleUseSample}
+                className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 transition"
+              >
+                📋 Use Sample Flood Report
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExtract}
+                disabled={extracting}
+                className="bg-[#4285F4] hover:bg-[#3367D6] text-white font-bold py-2.5 px-6 rounded-xl shadow-xs transition text-sm flex items-center gap-2 disabled:opacity-50"
+              >
+                {extracting ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Extracting with Gemini...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>🔍</span>
+                    <span>Extract & Analyse Incident →</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Editable Form & Review Section */}
         {extracted && (
