@@ -33,6 +33,9 @@ export default function AgentRunPage({ params }: { params: Promise<PageParams> }
     text: string;
   } | null>(null);
 
+  // Auto-open live tab option
+  const [autoOpenPortalTab, setAutoOpenPortalTab] = useState(false);
+
   // Lightbox
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
 
@@ -60,6 +63,9 @@ export default function AgentRunPage({ params }: { params: Promise<PageParams> }
             screenshot: payload.filledFormScreenshot,
             targetResource: payload.targetResource,
           });
+          if (autoOpenPortalTab && payload.requestId) {
+            window.open(`/portals/rescue/request?rq_id=${payload.requestId}`, "_blank");
+          }
           eventSource.close();
         } else if (payload.type === "done") {
           eventSource.close();
@@ -270,7 +276,7 @@ export default function AgentRunPage({ params }: { params: Promise<PageParams> }
                   <strong>The agent is hard-blocked and will NEVER submit without your explicit click.</strong>
                 </p>
 
-                <div className="bg-white dark:bg-[#1E1F23] border border-[#FBBC04]/40 rounded-2xl p-3 mb-4">
+                <div className="bg-white dark:bg-[#1E1F23] border border-[#FBBC04]/40 rounded-2xl p-3 mb-3">
                   <div className="flex items-center justify-between text-xs mb-2">
                     <span className="font-bold text-slate-700 dark:text-slate-300">Filled Form Capture:</span>
                     <span className="font-mono text-[#B06000] dark:text-[#FDD663] font-semibold">{approvalData.requestId}</span>
@@ -285,6 +291,29 @@ export default function AgentRunPage({ params }: { params: Promise<PageParams> }
                   <p className="text-[11px] text-center text-slate-400 dark:text-slate-500 mt-1.5">
                     Click image to inspect in full resolution.
                   </p>
+                </div>
+
+                <div className="space-y-2 mb-4">
+                  <a
+                    href={`/portals/rescue/request?rq_id=${approvalData.requestId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-bold py-2.5 px-3 rounded-xl transition text-xs flex items-center justify-center gap-2 shadow-2xs"
+                  >
+                    <span>🌐</span>
+                    <span>Open Live Portal in New Tab</span>
+                    <span>↗</span>
+                  </a>
+
+                  <label className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 cursor-pointer select-none px-1">
+                    <input
+                      type="checkbox"
+                      checked={autoOpenPortalTab}
+                      onChange={(e) => setAutoOpenPortalTab(e.target.checked)}
+                      className="rounded text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>Automatically pop open portal tab when form is filled</span>
+                  </label>
                 </div>
 
                 <div className="flex gap-2">
@@ -345,6 +374,15 @@ export default function AgentRunPage({ params }: { params: Promise<PageParams> }
                   >
                     View in Live Dashboard →
                   </Link>
+                  <a
+                    href="/portals/admin"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-4 rounded-xl shadow-xs transition flex items-center gap-1.5"
+                  >
+                    <span>🛡️</span>
+                    <span>Open Admin Dispatcher Tab ↗</span>
+                  </a>
                   <Link
                     href={`/medical/${incidentId}`}
                     className="bg-white dark:bg-[#1E1F23] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-xs py-2.5 px-4 rounded-xl hover:bg-slate-50 dark:hover:bg-[#282A2E] transition"
