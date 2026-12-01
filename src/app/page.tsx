@@ -16,6 +16,10 @@ export default function HomePage() {
     setDemoError(null);
     try {
       const res = await fetch("/api/demo/flood", { method: "POST" });
+      if (res.status === 401 || res.status === 403) {
+        router.push("/login");
+        return;
+      }
       const rawText = await res.text();
       let data: any;
       try {
@@ -90,6 +94,13 @@ export default function HomePage() {
                 </>
               )}
             </button>
+
+            <Link
+              href="/login"
+              className="bg-slate-900 dark:bg-emerald-600 hover:opacity-90 text-white font-extrabold py-4 px-6 rounded-2xl shadow-sm transition text-base"
+            >
+              🔐 Role Portal Login →
+            </Link>
 
             <Link
               href="/report"

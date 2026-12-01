@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { getDb } from "@/lib/db/index";
+import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 
 export const dynamic = "force-dynamic";
 
-export default function RescuePortalPage() {
-  seedDatabase();
-  const db = getDb();
-  const teams = db.prepare("SELECT * FROM resources WHERE type = 'rescue'").all() as Array<{
+export default async function RescuePortalPage() {
+  await seedDatabase();
+  const db = await getDbClient();
+  const teams = await db.all<{
     id: string;
     name: string;
     capabilities: string;
@@ -18,7 +18,7 @@ export default function RescuePortalPage() {
     last_checked: string;
     phone: string;
     address: string;
-  }>;
+  }>("SELECT * FROM resources WHERE type = 'rescue'");
 
   return (
     <div>

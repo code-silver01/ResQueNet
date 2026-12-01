@@ -264,6 +264,26 @@ resqnet/
 
 Contributions are welcome. Please open an issue to discuss a change, keep new portal adapters isolated under `agent/`, and include tests for any scoring changes.
 
+## Multi-Role Coordination, Hardware Alert Box & Standalone Agent
+
+RESQNET extends the core flow with role-based auth, atomic NGO dispatch, DB-driven District escalation, a presenter-laptop Playwright worker, and a Raspberry Pi alert box:
+
+1. **Roles & Seeded Credentials (`/login`)**:
+   - Run `npm run seed` to create `citizen1`, `ngo1`, `ngo2`, `ngo3`, `district1`, and the hashed `NGO1` hardware token (`dev-ngo1-pi`). Passwords come from `.env.local` or are generated & printed once to stdout.
+2. **Hosted DB or Local SQLite**:
+   - Set `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` for persistent hosted Turso/LibSQL (recommended on Render free tier / serverless), or omit for local `resqnet.db`.
+3. **Standalone Presenter Agent Worker (`npm run agent`)**:
+   - Configure `BASE_URL` and `AGENT_TOKEN` on your laptop and run `npm run agent`.
+   - Claims `PENDING` jobs from NGO acceptance, opens `/portals/ngo-response`, fills fields, uploads screenshot, halts at `AWAITING_APPROVAL`, and submits only after supervisor approval on `/ngo`.
+4. **Raspberry Pi Box (`pi-device/`)**:
+   - Python 3 GPIO service polling `/api/device/state` every second (see `pi-device/README.md`).
+   - Lights RED + buzzer on `BROADCAST`, turns GREEN on button accept (`POST /api/device/accept`), and on timeout turns AMBER while printing the compact 7-field JSON packet + hex + CRC-16/CCITT-FALSE with `RF TRANSMISSION DISABLED: packet prepared only, not transmitted`.
+5. **Demo Control Panel (`/demo`, District role)** & **Acceptance Tests**:
+   ```bash
+   npm run build
+   npm run test:e2e
+   ```
+
 ## License
 
 Add a license of your choice (for example MIT) in a `LICENSE` file.

@@ -32,6 +32,7 @@ export default function PortalsLayout({ children }: { children: React.ReactNode 
             <Link href="/portals/shelters" className="hover:text-blue-600 dark:hover:text-blue-400 transition">Shelters</Link>
             <Link href="/portals/shelters/register" className="hover:text-blue-600 dark:hover:text-blue-400 transition">Shelter Registration</Link>
             <Link href="/portals/hospitals" className="hover:text-blue-600 dark:hover:text-blue-400 transition">Hospitals</Link>
+            <Link href="/portals/ngo-response" className="hover:text-blue-600 dark:hover:text-blue-400 transition font-semibold">NGO Response</Link>
             <Link href="/portals/admin" className="text-purple-600 dark:text-purple-400 font-bold hover:underline">Admin Portal</Link>
             <Link href="/" className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 ml-2">← Back to App</Link>
             <ThemeToggle />

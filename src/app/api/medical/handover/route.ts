@@ -1,31 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db/index";
+import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 import { generateHandoverHTML, MedicalProfileData } from "@/lib/handover";
+import { requireApiRole } from "@/lib/auth";
 import { v4 as uuidv4 } from "uuid";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const auth = await requireApiRole(req, ["citizen", "ngo"]);
+  if ("error" in auth) return auth.error;
+
   try {
-    seedDatabase();
-    const db = getDb();
+    await seedDatabase();
+    const db = await getDbClient();
     const { incidentId, profileId } = await req.json();
 
     if (!incidentId) {
       return NextResponse.json({ error: "Missing incidentId" }, { status: 400 });
     }
 
-    const incident = db.prepare("SELECT * FROM incidents WHERE id = ?").get(incidentId) as any;
+    const incident = await db.get<any>("SELECT * FROM incidents WHERE id = ?", [
+      incidentId,
+    ]);
     if (!incident) {
       return NextResponse.json({ error: "Incident not found" }, { status: 404 });
     }
 
     let profile = (
       profileId
-        ? db.prepare("SELECT * FROM medical_profiles WHERE id = ?").get(profileId)
-        : db.prepare("SELECT * FROM medical_profiles LIMIT 1").get()
-    ) as MedicalProfileData | undefined;
+        ? await db.get<MedicalProfileData>("SELECT * FROM medical_profiles WHERE id = ?", [profileId])
+        : await db.get<MedicalProfileData>("SELECT * FROM medical_profiles LIMIT 1")
+    );
 
     if (!profile) {
       profile = {
@@ -43,13 +49,13 @@ export async function POST(req: NextRequest) {
     const html = generateHandoverHTML(profile, incident);
     const handoverId = `HO-${uuidv4().substring(0, 8).toUpperCase()}`;
 
-    db.prepare(`
-      INSERT INTO handovers (id, incident_id, profile_id, created_at, content_html)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(handoverId, incidentId, profileId || "mp1", new Date().toISOString(), html);
+    await db.run(
+      `INSERT INTO handovers (id, incident_id, profile_id, created_at, content_html)
+       VALUES (?, ?, ?, ?, ?)`,
+      [handoverId, incidentId, profileId || "mp1", new Date().toISOString(), html]
+    );
 
-    // Update incident medical consent flag
-    db.prepare("UPDATE incidents SET medical_consent = 1 WHERE id = ?").run(incidentId);
+    await db.run("UPDATE incidents SET medical_consent = 1 WHERE id = ?", [incidentId]);
 
     return NextResponse.json({ success: true, handoverId, html });
   } catch (err: unknown) {

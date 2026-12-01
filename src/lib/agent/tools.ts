@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import path from "path";
 import fs from "fs";
-import { getDb } from "../db/index";
+import { getDbClient } from "../db/index";
 
 const SCREENSHOTS_DIR = path.join(process.cwd(), "public", "screenshots");
 
@@ -46,25 +46,26 @@ export async function takeAgentScreenshot(page: Page, stepName: string): Promise
   }
 }
 
-export function logStepToDb(
+export async function logStepToDb(
   incidentId: string | null,
   requestId: string | null,
   step: AgentStepData
 ) {
   try {
-    const db = getDb();
-    db.prepare(`
-      INSERT INTO agent_steps (request_id, incident_id, tool, url, summary, screenshot_path, ts, badge)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      requestId,
-      incidentId,
-      step.tool,
-      step.url,
-      step.summary,
-      step.screenshot_path,
-      step.ts,
-      step.badge
+    const db = await getDbClient();
+    await db.run(
+      `INSERT INTO agent_steps (request_id, incident_id, tool, url, summary, screenshot_path, ts, badge)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        requestId,
+        incidentId,
+        step.tool,
+        step.url,
+        step.summary,
+        step.screenshot_path,
+        step.ts,
+        step.badge,
+      ]
     );
   } catch (err) {
     console.error("Failed to log agent step to DB:", err);

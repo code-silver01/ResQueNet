@@ -29,6 +29,20 @@ CREATE TABLE IF NOT EXISTS requests (
   resource_type TEXT,
   filled_form_screenshot TEXT,
   confirmation_text TEXT,
+  expires_at TEXT,
+  accepted_by_ngo_id TEXT,
+  accepted_at TEXT,
+  escalated_at TEXT,
+  incident_type TEXT,
+  emergency_type TEXT,
+  headcount INTEGER DEFAULT 1,
+  injuries TEXT,
+  mobility_needs TEXT,
+  location_text TEXT,
+  medical_consent INTEGER DEFAULT 0,
+  citizen_user_id TEXT,
+  acknowledged_at TEXT,
+  acknowledged_by TEXT,
   FOREIGN KEY(incident_id) REFERENCES incidents(id)
 );
 
@@ -92,4 +106,63 @@ CREATE TABLE IF NOT EXISTS handovers (
   created_at TEXT,
   content_html TEXT,
   FOREIGN KEY(incident_id) REFERENCES incidents(id)
+);
+
+-- Multi-role auth, NGO broadcast, hardware devices & automation jobs
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL,
+  ngo_id TEXT,
+  display_name TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ngos (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  worker_name TEXT NOT NULL,
+  region TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS request_recipients (
+  request_id TEXT NOT NULL,
+  ngo_id TEXT NOT NULL,
+  view_status TEXT NOT NULL DEFAULT 'NEW',
+  updated_at TEXT,
+  PRIMARY KEY (request_id, ngo_id),
+  FOREIGN KEY(request_id) REFERENCES requests(id),
+  FOREIGN KEY(ngo_id) REFERENCES ngos(id)
+);
+
+CREATE TABLE IF NOT EXISTS request_events (
+  id TEXT PRIMARY KEY,
+  request_id TEXT NOT NULL,
+  ts TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  type TEXT NOT NULL,
+  detail TEXT
+);
+
+CREATE TABLE IF NOT EXISTS devices (
+  id TEXT PRIMARY KEY,
+  ngo_id TEXT NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  last_seen_at TEXT,
+  FOREIGN KEY(ngo_id) REFERENCES ngos(id)
+);
+
+CREATE TABLE IF NOT EXISTS automation_jobs (
+  id TEXT PRIMARY KEY,
+  request_id TEXT NOT NULL,
+  ngo_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'PENDING',
+  approved_at TEXT,
+  portal_ref TEXT,
+  log TEXT NOT NULL DEFAULT '[]',
+  screenshot_url TEXT,
+  ts TEXT NOT NULL,
+  FOREIGN KEY(request_id) REFERENCES requests(id),
+  FOREIGN KEY(ngo_id) REFERENCES ngos(id)
 );

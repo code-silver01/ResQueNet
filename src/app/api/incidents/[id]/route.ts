@@ -1,22 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db/index";
+import { getDbClient } from "@/lib/db/index";
+import { requireApiRole } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireApiRole(req, ["citizen", "ngo", "district"]);
+  if ("error" in auth) return auth.error;
+
   try {
     const { id } = await context.params;
-    const db = getDb();
-    const incident = db.prepare("SELECT * FROM incidents WHERE id = ?").get(id);
+    const db = await getDbClient();
+    const incident = await db.get("SELECT * FROM incidents WHERE id = ?", [id]);
     if (!incident) {
       return NextResponse.json({ error: "Incident not found" }, { status: 404 });
     }
 
-    const requests = db.prepare("SELECT * FROM requests WHERE incident_id = ? ORDER BY created_at DESC").all(id);
-    const steps = db.prepare("SELECT * FROM agent_steps WHERE incident_id = ? ORDER BY ts ASC").all(id);
+    const requests = await db.all(
+      "SELECT * FROM requests WHERE incident_id = ? ORDER BY created_at DESC",
+      [id]
+    );
+    const steps = await db.all("SELECT * FROM agent_steps WHERE incident_id = ? ORDER BY ts ASC", [
+      id,
+    ]);
 
     return NextResponse.json({ incident, requests, steps });
   } catch (err: unknown) {

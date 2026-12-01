@@ -1,16 +1,20 @@
 import { NextRequest } from "next/server";
 import { runAgentLoop } from "@/lib/agent/loop";
 import { seedDatabase } from "@/lib/db/seed";
+import { requireApiRole } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireApiRole(req, ["citizen"]);
+  if ("error" in auth) return auth.error;
+
   const incidentId = req.nextUrl.searchParams.get("incidentId");
   if (!incidentId) {
     return new Response("Missing incidentId query param", { status: 400 });
   }
 
-  seedDatabase();
+  await seedDatabase();
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({

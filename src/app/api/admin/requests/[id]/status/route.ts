@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db/index";
+import { getDbClient } from "@/lib/db/index";
 
 export const dynamic = "force-dynamic";
 
@@ -12,12 +12,15 @@ export async function POST(
     const body = await req.json();
     const { status } = body;
 
-    const db = getDb();
-    db.prepare("UPDATE requests SET status = ? WHERE id = ?").run(status, id);
+    const db = await getDbClient();
+    await db.run("UPDATE requests SET status = ? WHERE id = ?", [status, id]);
 
-    const reqItem = db.prepare("SELECT incident_id FROM requests WHERE id = ?").get(id) as { incident_id?: string } | undefined;
+    const reqItem = await db.get<{ incident_id?: string }>(
+      "SELECT incident_id FROM requests WHERE id = ?",
+      [id]
+    );
     if (reqItem?.incident_id && reqItem.incident_id !== "portal-direct") {
-      db.prepare("UPDATE incidents SET status = ? WHERE id = ?").run(status, reqItem.incident_id);
+      await db.run("UPDATE incidents SET status = ? WHERE id = ?", [status, reqItem.incident_id]);
     }
 
     return NextResponse.json({ success: true, status });

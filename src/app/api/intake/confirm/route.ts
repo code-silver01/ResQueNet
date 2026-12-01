@@ -1,16 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db/index";
+import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 import { computePriority } from "@/lib/priority";
 import { findCoordinates } from "@/lib/locations";
+import { requireApiRole } from "@/lib/auth";
+import { createBroadcastRequest, createSubmittedRequest } from "@/lib/coordination";
 import { v4 as uuidv4 } from "uuid";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    seedDatabase();
-    const db = getDb();
+    const auth = await requireApiRole(req, ["citizen"]);
+    if ("error" in auth) return auth.error;
+
+    await seedDatabase();
+    const db = await getDbClient();
     const body = await req.json();
 
     const id = `INC-${uuidv4().substring(0, 8).toUpperCase()}`;
@@ -18,15 +23,19 @@ export async function POST(req: NextRequest) {
 
     const locationText = body.location_text || "Near Flooded Road Sector 5";
     const mapped = findCoordinates(locationText);
-    const lat = body.lat || mapped?.lat || 28.6200;
-    const lng = body.lng || mapped?.lng || 77.2100;
+    const lat = body.lat || mapped?.lat || 28.62;
+    const lng = body.lng || mapped?.lng || 77.21;
+
+    const needs = Array.isArray(body.needs) && body.needs.length > 0 ? body.needs : ["water_rescue"];
+    const mobilityCount = Number(body.mobility_assistance_count || 0);
+    const peopleCount = Number(body.people_count || 1);
 
     const incidentData = {
       incident_type: body.incident_type || "flood",
-      people_count: Number(body.people_count || 4),
+      people_count: peopleCount,
       location_text: locationText,
-      needs: body.needs || ["water_rescue"],
-      mobility_assistance_count: Number(body.mobility_assistance_count || 0),
+      needs,
+      mobility_assistance_count: mobilityCount,
       injuries_text: body.injuries_text || "",
       hazards: body.hazards || "",
       raw_text: body.raw_text || "",
@@ -34,34 +43,69 @@ export async function POST(req: NextRequest) {
 
     const priority = computePriority(incidentData);
 
-    db.prepare(`
-      INSERT INTO incidents (
+    await db.run(
+      `INSERT INTO incidents (
         id, created_at, incident_type, people_count, location_text, lat, lng,
         needs, mobility_assistance_count, injuries_text, hazards, priority_score,
         priority_breakdown, status, medical_consent, raw_text
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      id,
-      now,
-      incidentData.incident_type,
-      incidentData.people_count,
-      incidentData.location_text,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        now,
+        incidentData.incident_type,
+        incidentData.people_count,
+        incidentData.location_text,
+        lat,
+        lng,
+        JSON.stringify(incidentData.needs),
+        incidentData.mobility_assistance_count,
+        incidentData.injuries_text,
+        incidentData.hazards,
+        priority.score,
+        JSON.stringify(priority.breakdown),
+        "Reported",
+        body.medical_consent ? 1 : 0,
+        incidentData.raw_text,
+      ]
+    );
+
+    const payload = {
+      incidentId: id,
+      incident_type: incidentData.incident_type,
+      emergency_type: needs.join(", "),
+      headcount: peopleCount,
+      location_text: locationText,
       lat,
       lng,
-      JSON.stringify(incidentData.needs),
-      incidentData.mobility_assistance_count,
-      incidentData.injuries_text,
-      incidentData.hazards,
-      priority.score,
-      JSON.stringify(priority.breakdown),
-      "Reported",
-      body.medical_consent ? 1 : 0,
-      incidentData.raw_text
-    );
+      needs,
+      mobility_assistance_count: mobilityCount,
+      injuries_text: incidentData.injuries_text,
+      hazards: incidentData.hazards,
+      medical_consent: Boolean(body.medical_consent),
+      raw_text: incidentData.raw_text,
+      citizen_user_id: auth.session.userId,
+      actor: auth.session.username,
+    };
+
+    if (body.skipRequestCreate) {
+      return NextResponse.json({
+        success: true,
+        id,
+        priorityScore: priority.score,
+        priorityBreakdown: priority.breakdown,
+      });
+    }
+
+    const created = body.deferBroadcast
+      ? await createSubmittedRequest(payload)
+      : await createBroadcastRequest(payload);
 
     return NextResponse.json({
       success: true,
       id,
+      requestId: created.requestId,
+      status: created.status,
+      expiresAt: created.expiresAt,
       priorityScore: priority.score,
       priorityBreakdown: priority.breakdown,
     });

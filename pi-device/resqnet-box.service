@@ -1,0 +1,18 @@
+[Unit]
+Description=RESQNET NGO Hardware Box Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/resqnet-box
+EnvironmentFile=/home/pi/resqnet-box/.env
+ExecStart=/home/pi/resqnet-box/.venv/bin/python /home/pi/resqnet-box/resqnet_box.py
+Restart=always
+RestartSec=2
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

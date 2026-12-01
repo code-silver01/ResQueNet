@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { getDb } from "@/lib/db/index";
+import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 
 export const dynamic = "force-dynamic";
 
-export default function SheltersPortalPage() {
-  seedDatabase();
-  const db = getDb();
-  const shelters = db.prepare("SELECT * FROM resources WHERE type = 'shelter'").all() as Array<{
+export default async function SheltersPortalPage() {
+  await seedDatabase();
+  const db = await getDbClient();
+  const shelters = await db.all<{
     id: string;
     name: string;
     capabilities: string;
@@ -17,7 +17,7 @@ export default function SheltersPortalPage() {
     confirmed: number;
     last_checked: string;
     address: string;
-  }>;
+  }>("SELECT * FROM resources WHERE type = 'shelter'");
 
   return (
     <div>

@@ -37,6 +37,9 @@ resqnet.db-shm
 resqnet.db-wal
 *.sqlite
 *.sqlite3
+printed_requests.txt
+pi-device/.venv
+pi-device/printed_requests.txt
 
 # Agent generated screenshots (keep directory via .gitkeep)
 /public/screenshots/*.png

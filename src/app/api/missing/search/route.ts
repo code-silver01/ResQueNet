@@ -1,16 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db/index";
+import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 import { nameSimilarity, ageRangeOverlap } from "@/lib/fuzzyMatch";
 import { SHELTER_REGISTRY_DATA, HOSPITAL_REGISTRY_DATA } from "@/lib/registriesData";
+import { requireApiRole } from "@/lib/auth";
 import { v4 as uuidv4 } from "uuid";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const auth = await requireApiRole(req, ["citizen", "ngo", "district"]);
+  if ("error" in auth) return auth.error;
+
   try {
-    seedDatabase();
-    const db = getDb();
+    await seedDatabase();
+    const db = await getDbClient();
     const body = await req.json();
     const { name, approxAge, lastSeenLocation, description } = body;
 
@@ -49,18 +53,19 @@ export async function POST(req: NextRequest) {
       .sort((a, b) => b.match_score - a.match_score);
 
     const reportId = `ML-${uuidv4().substring(0, 8).toUpperCase()}`;
-    db.prepare(`
-      INSERT INTO missing_reports (id, created_at, name, approx_age, last_seen_location, description, status, matches)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      reportId,
-      new Date().toISOString(),
-      queryName,
-      approxAge ? Number(approxAge) : null,
-      lastSeenLocation || "",
-      description || "",
-      "Searching",
-      JSON.stringify(candidates)
+    await db.run(
+      `INSERT INTO missing_reports (id, created_at, name, approx_age, last_seen_location, description, status, matches)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        reportId,
+        new Date().toISOString(),
+        queryName,
+        approxAge ? Number(approxAge) : null,
+        lastSeenLocation || "",
+        description || "",
+        "Searching",
+        JSON.stringify(candidates),
+      ]
     );
 
     return NextResponse.json({

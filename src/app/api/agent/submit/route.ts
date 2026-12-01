@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { submitAfterApproval } from "@/lib/agent/loop";
+import { requireApiRole } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const auth = await requireApiRole(req, ["citizen"]);
+  if ("error" in auth) return auth.error;
+
   try {
     const { requestId } = await req.json();
     if (!requestId) {

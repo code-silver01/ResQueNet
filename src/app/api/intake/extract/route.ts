@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractIncidentWithGemini } from "@/lib/gemini";
+import { requireApiRole } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const auth = await requireApiRole(req, ["citizen"]);
+  if ("error" in auth) return auth.error;
+
   try {
     const { text } = await req.json();
     if (!text || text.trim().length < 5) {

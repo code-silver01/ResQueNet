@@ -1,12 +1,12 @@
-import { getDb } from "@/lib/db/index";
+import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 
 export const dynamic = "force-dynamic";
 
-export default function HospitalsPortalPage() {
-  seedDatabase();
-  const db = getDb();
-  const hospitals = db.prepare("SELECT * FROM resources WHERE type = 'hospital'").all() as Array<{
+export default async function HospitalsPortalPage() {
+  await seedDatabase();
+  const db = await getDbClient();
+  const hospitals = await db.all<{
     id: string;
     name: string;
     capabilities: string;
@@ -16,7 +16,7 @@ export default function HospitalsPortalPage() {
     phone: string;
     address: string;
     last_checked: string;
-  }>;
+  }>("SELECT * FROM resources WHERE type = 'hospital'");
 
   return (
     <div>

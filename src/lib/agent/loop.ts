@@ -1,6 +1,7 @@
 import { chromium, Browser, Page } from "playwright";
-import { getDb } from "../db/index";
+import { getDbClient } from "../db/index";
 import { scoreResource, ScoredResource } from "../scorer";
+import { broadcastExistingRequest } from "../coordination";
 import { takeAgentScreenshot, logStepToDb, AgentStepData } from "./tools";
 
 export interface AgentLoopResult {
@@ -18,10 +19,11 @@ export async function runAgentLoop(
   incidentId: string,
   emit: (data: Record<string, unknown>) => void
 ): Promise<AgentLoopResult> {
-  const db = getDb();
-  const incident = db.prepare("SELECT * FROM incidents WHERE id = ?").get(incidentId) as
-    | Record<string, unknown>
-    | undefined;
+  const db = await getDbClient();
+  const incident = await db.get<Record<string, unknown>>(
+    "SELECT * FROM incidents WHERE id = ?",
+    [incidentId]
+  );
 
   if (!incident) {
     throw new Error(`Incident ${incidentId} not found in database.`);
@@ -34,17 +36,37 @@ export async function runAgentLoop(
 
   const reqNum = Math.floor(1000 + Math.random() * 9000);
   const requestId = `RQ-${reqNum}`;
+  const emergencyType = needs.join(", ") || String(incident.incident_type || "rescue");
+  const mobilityNeeds =
+    mobilityCount > 0
+      ? `${mobilityCount} person(s) require wheelchair / mobility assistance`
+      : "None";
 
-  db.prepare(`
-    INSERT OR REPLACE INTO requests (id, incident_id, created_at, status)
-    VALUES (?, ?, ?, ?)
-  `).run(requestId, incidentId, new Date().toISOString(), "Agent running");
+  await db.run(
+    `INSERT OR REPLACE INTO requests (
+      id, incident_id, created_at, status,
+      incident_type, emergency_type, headcount, injuries, mobility_needs, location_text, medical_consent
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      requestId,
+      incidentId,
+      new Date().toISOString(),
+      "Agent running",
+      String(incident.incident_type || "flood"),
+      emergencyType,
+      Number(incident.people_count || 1),
+      String(incident.injuries_text || "None reported"),
+      mobilityNeeds,
+      String(incident.location_text || "Reported Location"),
+      Number(incident.medical_consent || 0),
+    ]
+  );
 
-  db.prepare("UPDATE incidents SET status = ? WHERE id = ?").run("Matched", incidentId);
+  await db.run("UPDATE incidents SET status = ? WHERE id = ?", ["Matched", incidentId]);
 
   const broadcastStep = (step: AgentStepData) => {
     emit({ type: "step", data: step });
-    logStepToDb(incidentId, requestId, step);
+    void logStepToDb(incidentId, requestId, step);
   };
 
   const rawEnv = (process.env.PLAYWRIGHT_HEADLESS || "").trim().toLowerCase();
@@ -130,7 +152,7 @@ export async function runAgentLoop(
     await page.goto(`${BASE_URL}/portals/hospitals`, { waitUntil: "domcontentloaded", timeout: 8000 });
     const ss4 = await takeAgentScreenshot(page, "hospital_directory");
 
-    const allResources = db.prepare("SELECT * FROM resources").all() as any[];
+    const allResources = await db.all<any>("SELECT * FROM resources");
     broadcastStep({
       tool: "extract_resource_details",
       url: page.url(),
@@ -249,22 +271,23 @@ export async function runAgentLoop(
       ts: new Date().toISOString(),
     });
 
-    db.prepare(`
-      UPDATE requests
-      SET status = 'Awaiting approval',
-          filled_form_screenshot = ?,
-          resource_id = ?,
-          resource_name = ?,
-          resource_type = ?,
-          source_url = ?
-      WHERE id = ?
-    `).run(
-      ssForm,
-      topCandidate.resource.id,
-      topCandidate.resource.name,
-      topCandidate.resource.type,
-      page.url(),
-      requestId
+    await db.run(
+      `UPDATE requests
+       SET status = 'Awaiting approval',
+           filled_form_screenshot = ?,
+           resource_id = ?,
+           resource_name = ?,
+           resource_type = ?,
+           source_url = ?
+       WHERE id = ?`,
+      [
+        ssForm,
+        topCandidate.resource.id,
+        topCandidate.resource.name,
+        topCandidate.resource.type,
+        page.url(),
+        requestId,
+      ]
     );
 
     emit({
@@ -292,19 +315,27 @@ export async function runAgentLoop(
 export async function submitAfterApproval(
   requestId: string,
   emit: (data: Record<string, unknown>) => void
-): Promise<{ success: boolean; confirmationText: string; portalRef?: string }> {
-  const db = getDb();
-  const request = db.prepare("SELECT * FROM requests WHERE id = ?").get(requestId) as
-    | Record<string, unknown>
-    | undefined;
+): Promise<{
+  success: boolean;
+  confirmationText: string;
+  portalRef?: string;
+  requestId?: string;
+  broadcast?: { ok: boolean; expiresAt?: string | null; timeoutSec?: number };
+}> {
+  const db = await getDbClient();
+  const request = await db.get<Record<string, unknown>>(
+    "SELECT * FROM requests WHERE id = ?",
+    [requestId]
+  );
 
   if (!request) {
     throw new Error(`Request ${requestId} not found.`);
   }
 
-  const incident = db.prepare("SELECT * FROM incidents WHERE id = ?").get(request.incident_id as string) as
-    | Record<string, unknown>
-    | undefined;
+  const incident = await db.get<Record<string, unknown>>(
+    "SELECT * FROM incidents WHERE id = ?",
+    [request.incident_id as string]
+  );
 
   emit({
     type: "step",
@@ -390,14 +421,15 @@ export async function submitAfterApproval(
     const portalRef = refMatch ? refMatch[0] : undefined;
 
     if (confirmationText && confirmationText.length > 5 && portalRef) {
-      db.prepare(`
-        UPDATE requests
-        SET status = 'Submitted', portal_ref = ?, confirmation_text = ?, filled_form_screenshot = ?
-        WHERE id = ?
-      `).run(portalRef, confirmationText, ssSubmitted, requestId);
+      await db.run(
+        `UPDATE requests
+         SET status = 'Submitted', portal_ref = ?, confirmation_text = ?, filled_form_screenshot = ?
+         WHERE id = ?`,
+        [portalRef, confirmationText, ssSubmitted, requestId]
+      );
 
       if (request.incident_id) {
-        db.prepare("UPDATE incidents SET status = 'Submitted' WHERE id = ?").run(request.incident_id);
+        await db.run("UPDATE incidents SET status = 'Submitted' WHERE id = ?", [request.incident_id]);
       }
 
       const confirmStep: AgentStepData = {
@@ -410,20 +442,46 @@ export async function submitAfterApproval(
       };
 
       emit({ type: "step", data: confirmStep });
-      logStepToDb(request.incident_id as string, requestId, confirmStep);
+      await logStepToDb(request.incident_id as string, requestId, confirmStep);
 
-      return { success: true, confirmationText, portalRef };
+      // Automatically broadcast to all NGOs and start the 1-minute response timer
+      const broadcastRes = await broadcastExistingRequest(requestId, "citizen-portal-confirmed");
+      if (broadcastRes.ok) {
+        const bStep: AgentStepData = {
+          tool: "track_request",
+          url: "/ngo",
+          summary: `Automatically broadcast ${requestId} to all NGOs (${broadcastRes.timeoutSec}s timer started) and activated NGO1 Pi alert.`,
+          screenshot_path: "",
+          badge: "SIMULATED",
+          ts: new Date().toISOString(),
+        };
+        emit({ type: "step", data: bStep });
+        await logStepToDb(request.incident_id as string, requestId, bStep);
+      }
+
+      return {
+        success: true,
+        confirmationText,
+        portalRef,
+        requestId,
+        broadcast: broadcastRes.ok
+          ? { ok: true, expiresAt: broadcastRes.expiresAt, timeoutSec: broadcastRes.timeoutSec }
+          : { ok: false },
+      };
     } else {
       // Failed submission - never lie or claim success!
       const failReason = confirmationText || "No confirmation element returned by portal.";
-      db.prepare(`
-        UPDATE requests
-        SET status = 'Submission failed', confirmation_text = ?
-        WHERE id = ?
-      `).run(failReason, requestId);
+      await db.run(
+        `UPDATE requests
+         SET status = 'Submission failed', confirmation_text = ?
+         WHERE id = ?`,
+        [failReason, requestId]
+      );
 
       if (request.incident_id) {
-        db.prepare("UPDATE incidents SET status = 'Submission failed' WHERE id = ?").run(request.incident_id);
+        await db.run("UPDATE incidents SET status = 'Submission failed' WHERE id = ?", [
+          request.incident_id,
+        ]);
       }
 
       const failStep: AgentStepData = {
@@ -436,7 +494,7 @@ export async function submitAfterApproval(
       };
 
       emit({ type: "step", data: failStep });
-      logStepToDb(request.incident_id as string, requestId, failStep);
+      await logStepToDb(request.incident_id as string, requestId, failStep);
 
       return { success: false, confirmationText: failReason };
     }
