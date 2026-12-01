@@ -9,7 +9,11 @@
     "lint": "eslint",
     "seed": "tsx scripts/seed.ts",
     "agent": "tsx scripts/agent-worker.ts",
-    "test:e2e": "tsx scripts/acceptance-tests.ts"
+    "test:e2e": "tsx scripts/acceptance-tests.ts",
+    "prepare": "husky",
+    "classify": "tsx scripts/commit-classifier/cli.ts --mode analyze",
+    "readme:generate": "tsx scripts/readme-generator/cli.ts",
+    "test:challenge1": "tsx scripts/challenge1-tests.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -34,6 +38,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "husky": "^9.1.7",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"

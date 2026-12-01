@@ -1,0 +1,2 @@
+#!/usr/bin/env sh
+npx --no-install tsx scripts/commit-classifier/cli.ts --mode prepare-commit-msg "$1" "$2"
