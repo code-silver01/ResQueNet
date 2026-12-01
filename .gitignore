@@ -40,6 +40,8 @@ resqnet.db-wal
 printed_requests.txt
 pi-device/.venv
 pi-device/printed_requests.txt
+__pycache__/
+*.pyc
 
 # Agent generated screenshots (keep directory via .gitkeep)
 /public/screenshots/*.png
