@@ -22,6 +22,8 @@ COPY . .
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PLAYWRIGHT_HEADLESS=true
+ENV HOSTNAME="0.0.0.0"
+ENV PORT=3000
 ENV NEXT_PUBLIC_BASE_URL=http://localhost:3000
 
 # Build Next.js
@@ -30,5 +32,5 @@ RUN npm run build
 # Expose server port
 EXPOSE 3000
 
-# Start production server
-CMD ["npm", "run", "start"]
+# Start production server explicitly bound to 0.0.0.0 and port 3000
+CMD ["npx", "next", "start", "-H", "0.0.0.0", "-p", "3000"]
