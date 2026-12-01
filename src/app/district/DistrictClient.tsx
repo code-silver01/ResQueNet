@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import SafetyBanner from "@/components/SafetyBanner";
 import Navbar from "@/components/Navbar";
+import MlAdvisoryCard, { MlSummaryPills } from "@/components/MlAdvisoryCard";
 
 interface EscalatedRequest {
   id: string;
@@ -17,6 +18,7 @@ interface EscalatedRequest {
   injuries: string;
   mobility_needs: string;
   location_text: string;
+  ml_analysis?: unknown;
   recipients: Array<{
     ngo_id: string;
     ngo_name: string;
@@ -142,6 +144,9 @@ export default function DistrictClient({ displayName }: { displayName: string })
                   <div className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
                     {r.incident_type?.toUpperCase()} • {r.headcount} ppl @ {r.location_text}
                   </div>
+                  <div className="mt-1.5">
+                    <MlSummaryPills analysis={r.ml_analysis} />
+                  </div>
                 </button>
               ))}
             </div>
@@ -194,6 +199,8 @@ export default function DistrictClient({ displayName }: { displayName: string })
                     <span className="font-bold">{active.mobility_needs}</span>
                   </div>
                 </div>
+
+                {active.ml_analysis ? <MlAdvisoryCard analysis={active.ml_analysis} /> : null}
 
                 {/* Per-NGO Recipient Breakdown */}
                 <div>

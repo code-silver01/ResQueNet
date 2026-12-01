@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import SafetyBanner from "@/components/SafetyBanner";
 import Navbar from "@/components/Navbar";
+import MlAdvisoryCard from "@/components/MlAdvisoryCard";
 
 interface CitizenRequest {
   id: string;
@@ -30,6 +31,7 @@ interface CitizenRequest {
   job_status: string | null;
   job_portal_ref: string | null;
   seconds_left: number;
+  ml_analysis?: unknown;
 }
 
 interface RequestEvent {
@@ -374,6 +376,8 @@ export default function CitizenClient({ displayName }: { displayName: string }) 
                       <span className="font-bold">{active.mobility_needs || "None"}</span>
                     </div>
                   </div>
+
+                  {active.ml_analysis ? <MlAdvisoryCard analysis={active.ml_analysis} compact /> : null}
 
                   {/* Live Audit Timeline */}
                   <div className="pt-2">

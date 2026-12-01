@@ -3,6 +3,7 @@ import { getDbClient, DbTx } from "./db/index";
 import { seedDatabase } from "./db/seed";
 import { computePriority } from "./priority";
 import { findCoordinates } from "./locations";
+import { enqueueIncidentMlJob } from "./ml/queue";
 
 export function getNgoTimeoutSec(): number {
   const parsed = Number(process.env.NGO_RESPONSE_TIMEOUT_SEC);
@@ -145,10 +146,11 @@ export async function createSubmittedRequest(input: BroadcastRequestInput) {
     raw_text: input.raw_text || "",
   });
 
+  const generatedIncidentId = input.incidentId || `INC-${uuidv4().slice(0, 8).toUpperCase()}`;
+
   return db.transaction(async (tx) => {
-    let incidentId = input.incidentId;
-    if (!incidentId) {
-      incidentId = `INC-${uuidv4().slice(0, 8).toUpperCase()}`;
+    const incidentId = generatedIncidentId;
+    if (!input.incidentId) {
       await tx.run(
         `INSERT INTO incidents (
           id, created_at, incident_type, people_count, location_text, lat, lng,
@@ -174,6 +176,7 @@ export async function createSubmittedRequest(input: BroadcastRequestInput) {
           input.raw_text || "",
         ]
       );
+      await enqueueIncidentMlJob(tx, incidentId, nowIso);
     }
 
     const requestId = await generateUniqueRequestId(tx);

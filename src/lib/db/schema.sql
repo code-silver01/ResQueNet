@@ -14,7 +14,15 @@ CREATE TABLE IF NOT EXISTS incidents (
   priority_breakdown TEXT,
   status TEXT DEFAULT 'Reported',
   medical_consent INTEGER DEFAULT 0,
-  raw_text TEXT
+  raw_text TEXT,
+  ml_insights TEXT,
+  injured_count INTEGER,
+  trapped_count INTEGER,
+  fire_spreading INTEGER,
+  water_level REAL,
+  structural_damage INTEGER,
+  unconscious INTEGER,
+  vehicles_involved INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS requests (
@@ -165,4 +173,39 @@ CREATE TABLE IF NOT EXISTS automation_jobs (
   ts TEXT NOT NULL,
   FOREIGN KEY(request_id) REFERENCES requests(id),
   FOREIGN KEY(ngo_id) REFERENCES ngos(id)
+);
+
+-- Raspberry Pi ML inference job queue and persisted advisory analysis results
+CREATE TABLE IF NOT EXISTS ml_analysis_jobs (
+  id TEXT PRIMARY KEY,
+  incident_id TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'pending',
+  attempts INTEGER NOT NULL DEFAULT 0,
+  max_attempts INTEGER NOT NULL DEFAULT 3,
+  claimed_by_device_id TEXT,
+  claimed_at TEXT,
+  completed_at TEXT,
+  last_error TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY(incident_id) REFERENCES incidents(id)
+);
+
+CREATE TABLE IF NOT EXISTS incident_ml_analysis (
+  incident_id TEXT PRIMARY KEY,
+  severity_prediction TEXT,
+  severity_confidence REAL,
+  severity_probabilities TEXT,
+  anomaly_detected INTEGER,
+  anomaly_score REAL,
+  anomaly_warnings TEXT,
+  anomaly_explanation TEXT,
+  duplicate_candidates TEXT,
+  unavailable_features TEXT,
+  analysis_status TEXT NOT NULL DEFAULT 'pending',
+  device_id TEXT,
+  error_message TEXT,
+  analyzed_at TEXT,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY(incident_id) REFERENCES incidents(id)
 );

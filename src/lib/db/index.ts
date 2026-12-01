@@ -194,12 +194,33 @@ export async function ensureMigrated(client: DbClient): Promise<void> {
     }
   }
 
-  // Helpful indexes for countdown expiration, recipients & events
+  // Idempotent column migrations for `incidents`
+  const incCols = await client.all<{ name: string }>("PRAGMA table_info(incidents)");
+  const incExisting = new Set(incCols.map((c) => c.name));
+  const incAdditions: Array<[string, string]> = [
+    ["ml_insights", "TEXT"],
+    ["injured_count", "INTEGER"],
+    ["trapped_count", "INTEGER"],
+    ["fire_spreading", "INTEGER"],
+    ["water_level", "REAL"],
+    ["structural_damage", "INTEGER"],
+    ["unconscious", "INTEGER"],
+    ["vehicles_involved", "INTEGER"],
+  ];
+  for (const [col, def] of incAdditions) {
+    if (!incExisting.has(col)) {
+      await client.run(`ALTER TABLE incidents ADD COLUMN ${col} ${def}`);
+    }
+  }
+
+  // Helpful indexes for countdown expiration, recipients, events & Pi ML queue
   await client.exec(`
     CREATE INDEX IF NOT EXISTS idx_requests_status_expires ON requests(status, expires_at);
     CREATE INDEX IF NOT EXISTS idx_recipients_ngo ON request_recipients(ngo_id, view_status);
     CREATE INDEX IF NOT EXISTS idx_events_request_ts ON request_events(request_id, ts);
     CREATE INDEX IF NOT EXISTS idx_jobs_status ON automation_jobs(status, ts);
+    CREATE INDEX IF NOT EXISTS idx_ml_jobs_status ON ml_analysis_jobs(status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_ml_analysis_status ON incident_ml_analysis(analysis_status);
   `);
 
   globalForDb.__resqnetMigrated = true;

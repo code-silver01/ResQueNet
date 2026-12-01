@@ -8,6 +8,34 @@ import VoiceIntakeModal from "@/components/VoiceIntakeModal";
 import { findCoordinates } from "@/lib/locations";
 import { computePriority } from "@/lib/priority";
 
+type OptionalBoolSelect = "unknown" | "yes" | "no";
+
+function toOptionalInt(val: string): number | null {
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  const parsed = parseInt(trimmed, 10);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function toOptionalFloat(val: string): number | null {
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function toOptionalBoolFlag(val: OptionalBoolSelect): number | null {
+  if (val === "yes") return 1;
+  if (val === "no") return 0;
+  return null;
+}
+
+function fromOptionalBool(val: unknown): OptionalBoolSelect {
+  if (val === true || val === 1) return "yes";
+  if (val === false || val === 0) return "no";
+  return "unknown";
+}
+
 const SAMPLE_FLOOD_REPORT =
   "I'm stranded near a flooded road with three other people. One person is elderly and cannot walk. We need a boat or rescue team. One person needs medical help.";
 
@@ -31,6 +59,13 @@ export default function ReportPage() {
     injuries_text: "Elderly person non-ambulatory; requires medical assistance and boat/stretcher.",
     hazards: "Active water rising, roadway cut off.",
     medical_consent: true,
+    injured: "",
+    trapped: "",
+    fire_spreading: "unknown" as OptionalBoolSelect,
+    water_level: "",
+    structural_damage: "unknown" as OptionalBoolSelect,
+    unconscious: "unknown" as OptionalBoolSelect,
+    vehicles_involved: "",
   });
 
   // Coordinates
@@ -64,16 +99,24 @@ export default function ReportPage() {
   const handleVoiceTriageComplete = (inc: any, spokenTranscript: string) => {
     setReportText(spokenTranscript);
     if (inc) {
-      setFormData({
+      const nextForm = {
         incident_type: inc.incident_type || "flood",
-        people_count: typeof inc.people_count === "number" && inc.people_count > 0 ? inc.people_count : 1,
+        people_count: typeof inc.people_count === "number" ? inc.people_count : 1,
         location_text: inc.location_text || "Location to be confirmed",
         needs: inc.needs && inc.needs.length > 0 ? inc.needs : ["water_rescue"],
         mobility_assistance_count: Number(inc.mobility_assistance_count) || 0,
         injuries_text: inc.injuries_text || "",
         hazards: inc.hazards || "",
         medical_consent: true,
-      });
+        injured: typeof inc.injured === "number" ? String(inc.injured) : "",
+        trapped: typeof inc.trapped === "number" ? String(inc.trapped) : "",
+        fire_spreading: fromOptionalBool(inc.fire_spreading),
+        water_level: typeof inc.water_level === "number" ? String(inc.water_level) : "",
+        structural_damage: fromOptionalBool(inc.structural_damage),
+        unconscious: fromOptionalBool(inc.unconscious),
+        vehicles_involved: typeof inc.vehicles_involved === "number" ? String(inc.vehicles_involved) : "",
+      };
+      setFormData(nextForm);
 
       const found = findCoordinates(inc.location_text);
       if (found) {
@@ -111,16 +154,24 @@ export default function ReportPage() {
       }
       if (data.success && data.incident) {
         const inc = data.incident;
-        setFormData({
+        const nextForm = {
           incident_type: inc.incident_type || "flood",
-          people_count: Number(inc.people_count) || 4,
+          people_count: inc.people_count !== undefined ? Number(inc.people_count) : 4,
           location_text: inc.location_text || "Near Flooded Road Sector 5",
           needs: inc.needs && inc.needs.length > 0 ? inc.needs : ["water_rescue"],
           mobility_assistance_count: Number(inc.mobility_assistance_count) || 0,
           injuries_text: inc.injuries_text || "",
           hazards: inc.hazards || "",
           medical_consent: true,
-        });
+          injured: typeof inc.injured === "number" ? String(inc.injured) : "",
+          trapped: typeof inc.trapped === "number" ? String(inc.trapped) : "",
+          fire_spreading: fromOptionalBool(inc.fire_spreading),
+          water_level: typeof inc.water_level === "number" ? String(inc.water_level) : "",
+          structural_damage: fromOptionalBool(inc.structural_damage),
+          unconscious: fromOptionalBool(inc.unconscious),
+          vehicles_involved: typeof inc.vehicles_involved === "number" ? String(inc.vehicles_involved) : "",
+        };
+        setFormData(nextForm);
 
         // Resolve location
         const found = findCoordinates(inc.location_text);
@@ -175,6 +226,13 @@ export default function ReportPage() {
     try {
       const payload = {
         ...formData,
+        injured: toOptionalInt(formData.injured),
+        trapped: toOptionalInt(formData.trapped),
+        fire_spreading: toOptionalBoolFlag(formData.fire_spreading),
+        water_level: toOptionalFloat(formData.water_level),
+        structural_damage: toOptionalBoolFlag(formData.structural_damage),
+        unconscious: toOptionalBoolFlag(formData.unconscious),
+        vehicles_involved: toOptionalInt(formData.vehicles_involved),
         lat: coords.lat,
         lng: coords.lng,
         raw_text: reportText || SAMPLE_FLOOD_REPORT,
@@ -352,9 +410,11 @@ export default function ReportPage() {
                   className="w-full border border-slate-300 dark:border-slate-700 rounded-xl p-2.5 text-sm bg-white dark:bg-[#282A2E] text-slate-900 dark:text-slate-100"
                 >
                   <option value="flood">Flood / Flash Flood</option>
-                  <option value="earthquake">Earthquake</option>
+                  <option value="earthquake">Earthquake / Collapse</option>
+                  <option value="collapse">Structural Collapse</option>
                   <option value="fire">Fire / Hazmat</option>
                   <option value="medical">Medical Emergency</option>
+                  <option value="accident">Vehicle Accident</option>
                   <option value="storm">Cyclone / Storm</option>
                   <option value="general">General Disaster</option>
                 </select>
@@ -366,9 +426,11 @@ export default function ReportPage() {
                 </label>
                 <input
                   type="number"
-                  min="1"
                   value={formData.people_count}
-                  onChange={(e) => setFormData({ ...formData, people_count: parseInt(e.target.value, 10) || 1 })}
+                  onChange={(e) => {
+                    const parsed = parseInt(e.target.value, 10);
+                    setFormData({ ...formData, people_count: Number.isNaN(parsed) ? 0 : parsed });
+                  }}
                   className="w-full border border-slate-300 dark:border-slate-700 rounded-xl p-2.5 text-sm bg-white dark:bg-[#282A2E] text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -499,6 +561,105 @@ export default function ReportPage() {
                     </span>
                   </div>
                 </label>
+              </div>
+
+              {/* Optional Field Counts & Indicators for Asynchronous Raspberry Pi ML Advisory */}
+              <div className="sm:col-span-2 bg-slate-50 dark:bg-[#282A2E] border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                      Optional Field Indicators (Leave Blank if Unknown)
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      NGO broadcast starts immediately upon submission. Raspberry Pi 4 pulls every confirmed incident asynchronously for advisory severity, anomaly, and duplicate checks.
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                    🍓 Queued for Raspberry Pi 4
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div>
+                    <label className="block font-bold text-[10px] uppercase text-slate-500 mb-1">Injured Count</label>
+                    <input
+                      type="number"
+                      placeholder="Unknown"
+                      value={formData.injured}
+                      onChange={(e) => setFormData({ ...formData, injured: e.target.value })}
+                      className="w-full border border-slate-300 dark:border-slate-700 rounded-lg p-2 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-[10px] uppercase text-slate-500 mb-1">Trapped Count</label>
+                    <input
+                      type="number"
+                      placeholder="Unknown"
+                      value={formData.trapped}
+                      onChange={(e) => setFormData({ ...formData, trapped: e.target.value })}
+                      className="w-full border border-slate-300 dark:border-slate-700 rounded-lg p-2 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-[10px] uppercase text-slate-500 mb-1">Water Level (0–4)</label>
+                    <input
+                      type="number"
+                      placeholder="Unknown"
+                      value={formData.water_level}
+                      onChange={(e) => setFormData({ ...formData, water_level: e.target.value })}
+                      className="w-full border border-slate-300 dark:border-slate-700 rounded-lg p-2 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-[10px] uppercase text-slate-500 mb-1">Vehicles Involved</label>
+                    <input
+                      type="number"
+                      placeholder="Unknown"
+                      value={formData.vehicles_involved}
+                      onChange={(e) => setFormData({ ...formData, vehicles_involved: e.target.value })}
+                      className="w-full border border-slate-300 dark:border-slate-700 rounded-lg p-2 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+                  <label className="block">
+                    <span className="block font-bold text-[10px] uppercase text-slate-500 mb-1">Fire Spreading</span>
+                    <select
+                      value={formData.fire_spreading}
+                      onChange={(e) => setFormData({ ...formData, fire_spreading: e.target.value as OptionalBoolSelect })}
+                      className="w-full border border-slate-300 dark:border-slate-700 rounded-lg p-2 bg-white dark:bg-slate-900"
+                    >
+                      <option value="unknown">Unknown / Not reported</option>
+                      <option value="yes">Yes</option>
+                      <option value="no">No</option>
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="block font-bold text-[10px] uppercase text-slate-500 mb-1">Structural Damage</span>
+                    <select
+                      value={formData.structural_damage}
+                      onChange={(e) => setFormData({ ...formData, structural_damage: e.target.value as OptionalBoolSelect })}
+                      className="w-full border border-slate-300 dark:border-slate-700 rounded-lg p-2 bg-white dark:bg-slate-900"
+                    >
+                      <option value="unknown">Unknown / Not reported</option>
+                      <option value="yes">Yes</option>
+                      <option value="no">No</option>
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="block font-bold text-[10px] uppercase text-slate-500 mb-1">Unconscious Survivor</span>
+                    <select
+                      value={formData.unconscious}
+                      onChange={(e) => setFormData({ ...formData, unconscious: e.target.value as OptionalBoolSelect })}
+                      className="w-full border border-slate-300 dark:border-slate-700 rounded-lg p-2 bg-white dark:bg-slate-900"
+                    >
+                      <option value="unknown">Unknown / Not reported</option>
+                      <option value="yes">Yes</option>
+                      <option value="no">No</option>
+                    </select>
+                  </label>
+                </div>
               </div>
             </div>
 

@@ -6,6 +6,7 @@ import SafetyBanner from "@/components/SafetyBanner";
 import Navbar from "@/components/Navbar";
 import StatusBadge from "@/components/StatusBadge";
 import SourceBadge from "@/components/SourceBadge";
+import MlAdvisoryCard, { MlSummaryPills } from "@/components/MlAdvisoryCard";
 
 const PIPELINE_STAGES = ["Reported", "Matched", "Submitted", "Acknowledged", "Resolved"];
 
@@ -169,7 +170,8 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <MlSummaryPills analysis={inc.ml_analysis} />
                       <StatusBadge status={inc.status} />
                       <SourceBadge type="SIMULATED" confirmed={true} />
                       <span className="text-slate-400 font-mono text-sm px-1">
@@ -210,6 +212,8 @@ export default function DashboardPage() {
                           </span>
                         </div>
                       </div>
+
+                      {inc.ml_analysis && <MlAdvisoryCard analysis={inc.ml_analysis} />}
 
                       {/* Associated Requests */}
                       <div>

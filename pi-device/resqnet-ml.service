@@ -1,0 +1,16 @@
+[Unit]
+Description=RESQNET Raspberry Pi 4 Local ML Inference Worker
+After=network-online.target resqnet-box.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/resqnet-box
+EnvironmentFile=-/home/pi/resqnet-box/.env.ml
+ExecStart=/home/pi/resqnet-box/.venv-ml/bin/python /home/pi/resqnet-box/ml_worker.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
