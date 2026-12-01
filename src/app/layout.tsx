@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#F8F9FA] dark:bg-[#121316] text-[#202124] dark:text-[#E8EAED] transition-colors duration-200">
+      <body className="min-h-full flex flex-col bg-[#FBF1E8] dark:bg-[#121316] text-[#151b5b] dark:text-[#E8EAED] transition-colors duration-200">
         {children}
       </body>
     </html>

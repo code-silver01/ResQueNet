@@ -23,7 +23,7 @@ const ROLES: Array<{
     badge: "CITIZEN PORTAL",
     icon: "🆘",
     usernameHint: "citizen1",
-    accent: "border-rose-500 bg-rose-50/70 dark:bg-rose-950/30",
+    accent: "border-[#ff5a1f] bg-[#FFEAE0] dark:border-rose-500 dark:bg-rose-950/30",
   },
   {
     key: "ngo",
@@ -32,7 +32,7 @@ const ROLES: Array<{
     badge: "NGO DISPATCH",
     icon: "🚤",
     usernameHint: "ngo1, ngo2, or ngo3",
-    accent: "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30",
+    accent: "border-emerald-600 bg-emerald-50/90 dark:border-emerald-500 dark:bg-emerald-950/30",
   },
   {
     key: "district",
@@ -41,7 +41,7 @@ const ROLES: Array<{
     badge: "COMMAND AUTHORITY",
     icon: "🏛️",
     usernameHint: "district1",
-    accent: "border-amber-500 bg-amber-50/70 dark:bg-amber-950/30",
+    accent: "border-[#2c4be0] bg-[#E8EDFF] dark:border-amber-500 dark:bg-amber-950/30",
   },
 ];
 

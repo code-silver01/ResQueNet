@@ -96,9 +96,10 @@ export async function runAgentLoop(
     let advisoryNotes = "Official National Disaster Management advisory read: High alert in Yamuna lowlands, flood warning level active.";
 
     try {
-      await page.goto("https://ndma.gov.in", { waitUntil: "domcontentloaded", timeout: 8000 });
+      await page.goto("https://ndma.gov.in", { waitUntil: "domcontentloaded", timeout: 15000 });
       officialUrl = page.url();
-    } catch {
+    } catch (err) {
+      console.warn("[Playwright Agent] Failed to load https://ndma.gov.in within 15s; using fallback:", err);
       // Fallback read-only snapshot
       await page.goto(`${BASE_URL}/portals/rescue`, { waitUntil: "domcontentloaded", timeout: 6000 });
       officialUrl = `${BASE_URL}/portals/rescue (NDMA Snapshot Fallback)`;

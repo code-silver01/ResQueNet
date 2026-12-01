@@ -67,23 +67,24 @@ export default function Navbar() {
         ];
 
   return (
-    <header className="border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0D121F]/95 backdrop-blur-md sticky top-[41px] z-40 shadow-2xs transition-colors duration-200">
+    <header className="border-b border-[#151b5b]/15 dark:border-slate-800 bg-[#FFF8F2]/90 dark:bg-[#0D121F]/95 backdrop-blur-md sticky top-[41px] z-40 shadow-2xs transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm shadow-xs">
-            RQ
-          </div>
+          <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0 transition-transform duration-500 group-hover:-rotate-12" aria-hidden="true">
+            <circle cx="16" cy="18" r="10.5" fill="none" stroke="#ff5a1f" strokeWidth="5.5" />
+            <circle cx="20.5" cy="15" r="10.5" fill="none" stroke="#2c4be0" strokeWidth="5.5" />
+          </svg>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-extrabold text-slate-900 dark:text-white text-lg tracking-tight">
+              <span className="font-black text-[#151b5b] dark:text-white text-lg tracking-tight">
                 RESQNET
               </span>
-              <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 uppercase">
+              <span className="bg-[#FCECE0] dark:bg-slate-800 text-[#151b5b] dark:text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#151b5b]/15 dark:border-slate-700 uppercase">
                 SUPERVISED AGENT
               </span>
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
+            <span className="text-[11px] text-[#5E6391] dark:text-slate-400 hidden sm:block">
               Browser-Agent Disaster Rescue Coordination
             </span>
           </div>
@@ -101,8 +102,8 @@ export default function Navbar() {
                   href={link.href}
                   className={`px-3 py-1.5 rounded-xl transition-all duration-150 text-xs sm:text-sm ${
                     isActive
-                      ? "bg-slate-900 dark:bg-blue-600 text-white shadow-2xs font-bold"
-                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                      ? "bg-[#151b5b] dark:bg-blue-600 text-white shadow-2xs font-bold"
+                      : "text-[#3A4072] dark:text-slate-300 hover:text-[#151b5b] dark:hover:text-white hover:bg-[#FCECE0] dark:hover:bg-slate-800"
                   }`}
                 >
                   {link.label}
@@ -111,16 +112,16 @@ export default function Navbar() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2 pl-2 border-l border-[#151b5b]/15 dark:border-slate-800">
             {user ? (
               <>
-                <span className="text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                <span className="text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#E8EDFF] dark:bg-blue-950/60 text-[#2c4be0] dark:text-blue-300 border border-[#2c4be0]/25 dark:border-blue-800">
                   {user.ngoId || user.role}
                 </span>
                 <Link
                   href="/login"
                   target="_blank"
-                  className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
+                  className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-[#FCECE0] dark:bg-slate-800 hover:bg-[#E8EDFF] dark:hover:bg-blue-950/60 text-[#151b5b] dark:text-slate-200 border border-[#151b5b]/15 dark:border-slate-700 transition"
                   title="Open another role login in a new tab"
                 >
                   + Role Tab
@@ -128,7 +129,7 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-700 dark:text-slate-200 hover:text-rose-700 dark:hover:text-rose-300 border border-slate-200 dark:border-slate-700 transition"
+                  className="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[#FCECE0] dark:bg-slate-800 hover:bg-[#FFE4D9] dark:hover:bg-rose-950/60 text-[#151b5b] dark:text-slate-200 hover:text-[#C93B08] dark:hover:text-rose-300 border border-[#151b5b]/15 dark:border-slate-700 transition"
                 >
                   Logout
                 </button>
@@ -136,7 +137,7 @@ export default function Navbar() {
             ) : (
               <Link
                 href="/login"
-                className="text-xs font-bold px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition"
+                className="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-[#ff5a1f] hover:bg-[#e54810] dark:bg-blue-600 dark:hover:bg-blue-700 text-white transition shadow-2xs"
               >
                 Login
               </Link>

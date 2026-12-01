@@ -4,20 +4,20 @@ import ThemeToggle from "@/components/ThemeToggle";
 
 export default function PortalsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090D16] text-[#0F172A] dark:text-[#F1F5F9] transition-colors duration-200">
+    <div className="min-h-screen bg-transparent dark:bg-[#090D16] text-[#151b5b] dark:text-[#F1F5F9] transition-colors duration-200">
       {/* Top Permanent 112 Banner */}
-      <div className="bg-red-600 text-white font-bold py-2 px-4 text-center text-xs sm:text-sm shadow-xs sticky top-0 z-50">
-        🚨 In an emergency call 112 / local disaster helpline first. RESQNET does not dispatch rescue.
+      <div className="bg-[#ffc93c] dark:bg-red-600 text-[#151b5b] dark:text-white font-bold py-2 px-4 text-center text-xs sm:text-sm border-b-2 border-[#151b5b] dark:border-red-700 shadow-xs sticky top-0 z-50 tracking-[0.02em]">
+        🚨 IN AN EMERGENCY CALL 112 / LOCAL DISASTER HELPLINE FIRST. RESQNET DOES NOT DISPATCH RESCUE.
       </div>
 
       {/* Simulated Portal Environment Banner */}
-      <div className="bg-slate-900 dark:bg-slate-950 text-slate-200 py-1.5 px-4 text-center text-xs font-semibold tracking-wide flex items-center justify-center gap-2 border-b border-slate-800">
-        <span className="bg-purple-600 text-white px-2 py-0.5 rounded-full text-[10px] font-mono uppercase">SIMULATED PORTALS</span>
+      <div className="bg-[#151b5b] dark:bg-slate-950 text-[#FAF0E6] dark:text-slate-200 py-1.5 px-4 text-center text-xs font-semibold tracking-wide flex items-center justify-center gap-2 border-b border-[#151b5b]/30 dark:border-slate-800">
+        <span className="bg-[#ff5a1f] dark:bg-purple-600 text-white px-2 py-0.5 rounded-full text-[10px] font-mono uppercase">SIMULATED PORTALS</span>
         <span>Mock Government & Agency Portals for Supervised Browser-Agent Execution</span>
       </div>
 
       {/* Mini Portal Navigation */}
-      <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#121827] shadow-2xs">
+      <header className="border-b border-[#151b5b]/15 dark:border-slate-800 bg-[#FFF8F2]/90 dark:bg-[#121827] backdrop-blur-md shadow-2xs">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xl">🏛️</span>

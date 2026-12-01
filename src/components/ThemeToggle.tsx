@@ -31,7 +31,7 @@ export default function ThemeToggle() {
   };
 
   if (!mounted) {
-    return <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />;
+    return <div className="w-9 h-9 rounded-xl bg-[#FCECE0] dark:bg-slate-800 animate-pulse" />;
   }
 
   return (
@@ -39,7 +39,7 @@ export default function ThemeToggle() {
       onClick={toggleTheme}
       type="button"
       aria-label="Toggle Theme"
-      className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center justify-center border border-slate-200 dark:border-slate-700 shadow-2xs"
+      className="p-2 rounded-xl bg-[#FCECE0] dark:bg-slate-800/80 text-[#151b5b] dark:text-slate-300 hover:bg-[#F7DFCC] dark:hover:bg-slate-700 transition flex items-center justify-center border border-[#151b5b]/15 dark:border-slate-700 shadow-2xs"
       title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
     >
       {isDark ? (

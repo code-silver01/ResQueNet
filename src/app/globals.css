@@ -1,10 +1,11 @@
+@import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Martian+Mono:wdth,wght@87.5,400;87.5,600&display=swap");
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #fbf1e8;
+  --foreground: #151b5b;
 }
 
 .dark {
@@ -15,6 +16,135 @@
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "Schibsted Grotesk", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Ambient peach-paper & risograph light palette for all app screens (excludes .rq-landing and dark mode) */
+html:not(.dark) body:not(:has(.rq-landing)) {
+  background-color: #fbf1e8;
+  background-image:
+    radial-gradient(62% 52% at 6% 4%, rgba(255, 204, 170, 0.52) 0%, transparent 100%),
+    radial-gradient(48% 44% at 94% 10%, rgba(255, 201, 60, 0.16) 0%, transparent 100%),
+    radial-gradient(60% 48% at 58% 96%, rgba(44, 75, 224, 0.08) 0%, transparent 100%);
+  background-attachment: fixed;
+  color: #151b5b;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) ::selection {
+  background: #ff5a1f;
+  color: #151b5b;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .font-mono,
+html:not(.dark) body:not(:has(.rq-landing)) code {
+  font-family: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Replace sterile cool whites & greys with warm ambient peach-cream surfaces & landing ink */
+html:not(.dark) body:not(:has(.rq-landing)) .bg-\[\#F8FAFC\],
+html:not(.dark) body:not(:has(.rq-landing)) .bg-\[\#F8F9FA\] {
+  background-color: transparent !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-white {
+  background-color: #fff8f2 !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) input.bg-white,
+html:not(.dark) body:not(:has(.rq-landing)) textarea.bg-white,
+html:not(.dark) body:not(:has(.rq-landing)) select.bg-white {
+  background-color: #fffdf9 !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-white\/95,
+html:not(.dark) body:not(:has(.rq-landing)) .bg-white\/90 {
+  background-color: rgba(255, 248, 242, 0.92) !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-white\/70 {
+  background-color: rgba(255, 248, 242, 0.78) !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-slate-50 {
+  background-color: #fceee3 !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-slate-100,
+html:not(.dark) body:not(:has(.rq-landing)) .hover\:bg-slate-100:hover {
+  background-color: #f8e2d1 !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-slate-200,
+html:not(.dark) body:not(:has(.rq-landing)) .bg-slate-200\/70,
+html:not(.dark) body:not(:has(.rq-landing)) .hover\:bg-slate-200:hover {
+  background-color: rgba(246, 217, 195, 0.85) !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-slate-900,
+html:not(.dark) body:not(:has(.rq-landing)) .bg-slate-800 {
+  background-color: #151b5b !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-blue-600,
+html:not(.dark) body:not(:has(.rq-landing)) .bg-\[\#4285F4\] {
+  background-color: #2c4be0 !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-blue-600:hover,
+html:not(.dark) body:not(:has(.rq-landing)) .bg-\[\#4285F4\]:hover {
+  background-color: #213bc0 !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-blue-50,
+html:not(.dark) body:not(:has(.rq-landing)) .bg-blue-100 {
+  background-color: #e8edff !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-rose-600,
+html:not(.dark) body:not(:has(.rq-landing)) .bg-\[\#EA4335\] {
+  background-color: #ff5a1f !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .bg-rose-600:hover,
+html:not(.dark) body:not(:has(.rq-landing)) .bg-\[\#EA4335\]:hover {
+  background-color: #e54810 !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .border-slate-200,
+html:not(.dark) body:not(:has(.rq-landing)) .border-\[\#DADCE0\] {
+  border-color: rgba(21, 27, 91, 0.14) !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .border-slate-300 {
+  border-color: rgba(21, 27, 91, 0.22) !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .text-slate-900,
+html:not(.dark) body:not(:has(.rq-landing)) .text-slate-800,
+html:not(.dark) body:not(:has(.rq-landing)) .text-\[\#0F172A\],
+html:not(.dark) body:not(:has(.rq-landing)) .text-\[\#202124\] {
+  color: #151b5b !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .text-slate-700,
+html:not(.dark) body:not(:has(.rq-landing)) .text-slate-600,
+html:not(.dark) body:not(:has(.rq-landing)) .text-\[\#5F6368\] {
+  color: #3a4072 !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .text-slate-500,
+html:not(.dark) body:not(:has(.rq-landing)) .text-slate-400 {
+  color: #666b99 !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .text-blue-600,
+html:not(.dark) body:not(:has(.rq-landing)) .text-blue-700,
+html:not(.dark) body:not(:has(.rq-landing)) .text-\[\#1A73E8\] {
+  color: #2c4be0 !important;
+}
+
+html:not(.dark) body:not(:has(.rq-landing)) .shadow-sm,
+html:not(.dark) body:not(:has(.rq-landing)) .shadow-xs {
+  box-shadow: 0 12px 28px -18px rgba(21, 27, 91, 0.16) !important;
 }
