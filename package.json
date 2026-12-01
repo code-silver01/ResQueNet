@@ -13,7 +13,8 @@
     "prepare": "husky",
     "classify": "tsx scripts/commit-classifier/cli.ts --mode analyze",
     "readme:generate": "tsx scripts/readme-generator/cli.ts",
-    "test:challenge1": "tsx scripts/challenge1-tests.ts"
+    "test:challenge1": "tsx scripts/challenge1-tests.ts",
+    "test:ml": "tsx scripts/ml-tests.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

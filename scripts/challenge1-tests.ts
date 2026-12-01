@@ -304,8 +304,10 @@ async function run() {
     // Verify preserved sections survived
     assert.ok(readme.includes("MIT License preserved."));
     assert.ok(readme.includes("Custom hackathon note."));
-    // Verify absent ML models are NOT falsely claimed as implemented
-    assert.ok(readme.includes("Duplicate Emergency Detection ML Model | Not present yet"));
+    // Verify trained ML models present in `ml_models/` are accurately reported as Implemented
+    assert.ok(readme.includes("Duplicate Emergency Detection ML Model | Implemented"));
+    assert.ok(readme.includes("Severity Prediction ML Model | Implemented"));
+    assert.ok(readme.includes("Anomaly Detection ML Model | Implemented"));
   });
 
   await test("7.2 handles incomplete project metadata gracefully without inventing features", async () => {
