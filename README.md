@@ -1,289 +1,274 @@
 # RESQNET
 
-**From emergency reports to coordinated rescue.**
+**From emergency reports to coordinated rescue—across web portals, NGO workflows, edge Raspberry Pi hardware, local ML inference, and built-in observability.**
 
-RESQNET is a supervised browser agent that turns a single emergency report into matched, pre-filled and human-approved rescue and relief requests across separate portals, then tracks each request to its outcome.
+RESQNET is an emergency-response coordination platform that converts citizen distress text or live voice calls into structured, rule-scored incidents, broadcasts alerts simultaneously to responding NGOs, escalates timed-out requests to District Command, delegates portal form automation to a human-approved Playwright worker, runs edge ML advisory inference on a Raspberry Pi 4, and monitors real-time API telemetry inside a SQLite-backed observability dashboard.
 
-> **Important:** RESQNET is not an emergency service and does not dispatch rescue. In an emergency, call **112** or your local disaster helpline first. All portals and records bundled with this project are **simulated** for development and demonstration.
+> **Important Safety Notice:** RESQNET is an academic/hackathon coordination prototype and **does not replace official emergency services**. In a real emergency, dial **112** or your local disaster helpline immediately. All bundled portals, rescue teams, shelters, and hospital listings are simulated for demonstration and testing.
 
 ---
 
-## Table of contents
+## Table of Contents
 
-- [Overview](#overview)
-- [The problem](#the-problem)
-- [The solution](#the-solution)
-- [Features](#features)
-- [How it works](#how-it-works)
-- [Architecture](#architecture)
-- [Tech stack](#tech-stack)
-- [Resource matching](#resource-matching)
-- [Request lifecycle](#request-lifecycle)
-- [Trust and safety](#trust-and-safety)
-- [Getting started](#getting-started)
-- [Configuration](#configuration)
-- [Project structure](#project-structure)
+- [Core Capabilities](#core-capabilities)
+- [End-to-End Architecture](#end-to-end-architecture)
+- [Citizen, NGO, and District Workflows](#citizen-ngo-and-district-workflows)
+- [Adaptive Voice Triage & Priority Scoring](#adaptive-voice-triage--priority-scoring)
+- [Raspberry Pi 4 Hardware Box & Edge ML Inference](#raspberry-pi-4-hardware-box--edge-ml-inference)
+- [Custom SQLite Application Observability](#custom-sqlite-application-observability)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started (Local Development)](#getting-started-local-development)
+- [Configuration & Environment Variables](#configuration--environment-variables)
+- [Testing & Verification](#testing--verification)
+- [Deployment Notes (Docker & Render)](#deployment-notes-docker--render)
+- [Developer Tooling (Commit Classifier & README Generator)](#developer-tooling-commit-classifier--readme-generator)
 - [Limitations](#limitations)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [License](#license)
 
 ---
 
-## Overview
+## Core Capabilities
 
-During floods and other disasters, the information and services people need are spread across many unconnected websites: official advisories, rescue directories, shelter listings, hospital pages, missing-person registries and relief schemes. People in distress end up searching, comparing and re-typing the same details again and again.
-
-RESQNET acts as a coordination layer on top of those fragmented systems. It does the browsing, extraction, comparison and form-filling, and keeps the human in control of every submission.
-
-## The problem
-
-- Rescue, shelter and relief information lives on different portals with different formats.
-- Affected people must repeat the same details (location, headcount, injuries, mobility needs) to every agency.
-- Generic "rescue near me" searches ignore needs. A wheelchair user in floodwater needs a different resource than someone who can walk to a shelter.
-- Coordinators and families have no shared, trustworthy view of what has been requested, acknowledged or resolved.
-- Unverified listings and real confirmations look the same, so people cannot tell what to rely on.
-
-## The solution
-
-RESQNET converts one report into a structured incident, then a browser agent:
-
-1. opens advisory pages and resource directories,
-2. extracts locations, capabilities, accessibility and contacts,
-3. ranks resources against the incident using transparent, rule-based scoring,
-4. prepares and pre-fills the relevant request forms,
-5. waits for explicit user approval before anything is submitted,
-6. records the portal's actual response and tracks the request's status.
-
-Every record shows where it came from and whether availability has actually been confirmed.
-
-## Features
-
-### Core
-
-- **Incident Intake.** A free-text report is turned into a structured incident: incident type, number of people, location or landmark, injuries, mobility needs, hazards and the resources needed. Everything is editable before the agent runs.
-- **RescueMatch.** The agent browses advisory pages and directories and compares rescue teams, ambulances, shelters and hospitals against the incident. Matching considers capability, distance and accessibility, and shows a per-resource score breakdown.
-- **Approval-gated submission.** The agent fills the request form and stops. A screenshot of the filled form is shown, and nothing is submitted until the user clicks **Approve**. Submission results come from the portal's real confirmation, never from an assumption.
-- **Live incident dashboard.** Every incident and request has an ID, a status, a timeline and a full audit trail of agent steps, source URLs and screenshots.
-- **Source trust labels.** Each record carries a badge (`OFFICIAL`, `USER-REPORTED`, `SIMULATED`), an availability-confirmed flag and a last-checked timestamp.
-
-### Secondary
-
-- **MissingLink.** Searches participating shelter and hospital registries using only publicly exposed fields (name, age range, facility, last-seen area). Candidates are ranked by fuzzy name similarity, age-range overlap and location proximity, and are always labelled *possible match, needs verification by authorised staff*. A tracked missing-person report is created for each search.
-- **Medical Relay.** An optional, consent-gated medical handover. When the user opts in for an incident, a one-page handover (allergies, conditions, medications, emergency contact) is generated and attached to the rescue request. When urgent medical risk is detected, a prominent "Call 112 now" prompt appears before any search runs.
-
-## How it works
-
-```
-Report  →  Extract & confirm  →  Agent browses sources  →  Score & compare
-                                                                │
-Track status  ←  Portal confirmation  ←  Submit on Approve  ←  Fill forms
-```
-
-1. **Report.** The user describes the emergency in plain text (or loads the sample flood report).
-2. **Extract and confirm.** An LLM converts the text into incident JSON. The user reviews and corrects the fields.
-3. **Browse.** The agent opens each source in a real browser, with each step streamed live to the UI.
-4. **Score.** Deterministic rules rank candidate resources; no LLM decides priority or availability.
-5. **Fill.** The agent prepares the structured request (for example `RQ-1042`) and fills the portal forms.
-6. **Approve.** The user reviews the filled form and approves, edits or cancels.
-7. **Submit and track.** After approval the agent submits, parses the confirmation and keeps checking the portal for acknowledgement and resolution.
-
-## Architecture
-
-```
-┌────────────────────┐    report     ┌────────────────────┐   text    ┌────────────────┐
-│  Web UI            │ ────────────► │  API routes        │ ────────► │  LLM           │
-│  Next.js / React   │               │  Next.js (Node)    │ ◄──────── │  (incident /   │
-│  Tailwind          │ ◄──────────── │                    │   JSON    │  page parsing) │
-└─────────▲──────────┘   SSE events  └─────────┬──────────┘           └────────────────┘
-          │                                    │ incident
-          │                          ┌─────────▼──────────┐   browse / fill   ┌─────────────────────┐
-          │                          │  Agent worker      │ ────────────────► │ Advisory page       │
-          │                          │  Playwright        │                   │ (read-only)         │
-          │                          │  + tool functions  │                   │ Rescue / Shelter /  │
-          │                          └─────────┬──────────┘ ◄──────────────── │ Hospital / Registry │
-          │                                    │   results                    │ portals (simulated) │
-          │                          ┌─────────▼──────────┐                   └─────────────────────┘
-          └────────────────────────  │  Scorer + SQLite   │
-                                     │  incidents, requests, resources,
-                                     │  agent steps, reports, handovers
-                                     └────────────────────┘
-```
-
-### Agent tools
-
-| Tool | Purpose |
-|---|---|
-| `search_official_sources` | Find and read official advisory and relief pages |
-| `open_resource_directory` | Navigate to a rescue, shelter or hospital listing |
-| `extract_resource_details` | Pull location, capabilities, accessibility and contacts |
-| `compare_resources` | Score and rank resources against the incident |
-| `prepare_rescue_request` | Build the structured request |
-| `fill_rescue_form` | Fill an external request or registration form |
-| `track_request` | Check acknowledgement and status on the portal |
-| `find_relief_schemes` | Search relief and assistance pages |
-
-## Tech stack
-
-| Layer | Technology | Role |
+| Capability | Route / Entry Point | Description |
 |---|---|---|
-| Frontend | Next.js (App Router), TypeScript, Tailwind CSS | UI, approval screen, dashboard |
-| Backend | Next.js API routes, Node worker | Orchestration and agent control |
-| Browser agent | Playwright (Chromium) | Navigation, extraction, form filling, screenshots |
-| AI | Gemini API with JSON-schema output | Report-to-incident extraction and fallback page parsing |
-| Matching | Deterministic rule-based scorer | Transparent resource ranking |
-| Database | SQLite | Incidents, requests, resources, audit trail |
-| Live updates | Server-Sent Events | Real-time agent activity stream |
-| Portals | Bundled simulated portals under `/portals/*` | Safe targets for form filling and tracking |
+| **Incident Intake & Voice Triage** | `/report`, `/api/intake/*`, `/api/voice/triage-and-speak` | Free-text or Web Speech voice distress capture with Gemini extraction, heuristic fallback, and ElevenLabs adaptive spoken response. |
+| **Supervised Browser Agent** | `/agent/[incidentId]`, `npm run agent` | Deterministic `RescueMatch` scoring (`scoreResource`), Playwright Chromium navigation, screenshot capture, and mandatory human approval gate before submission. |
+| **Multi-Role Dispatch** | `/citizen`, `/ngo`, `/district`, `/dashboard` | Simultaneous broadcast to `NGO1`, `NGO2`, `NGO3`; SQL-atomic first-accept wins; automatic timeout escalation (`60s` default) to District Command. |
+| **Raspberry Pi 4 Alert Box** | `pi-device/resqnet_box.py`, `/api/device/*` | Physical GPIO Red/Amber/Green LEDs, buzzer, hardware accept button, and standby SX1278 LoRa CRC-16 packet formatter. |
+| **Raspberry Pi 4 Edge ML Engine** | `pi-device/ml_worker.py`, `pi-device/ml_engine.py` | Asynchronous polling worker executing 3 pre-trained `scikit-learn` `.pkl` models + 8 deterministic field conflict checks off the web host. |
+| **Custom SQLite Observability** | `/observability`, `/api/observability/metrics` | Built-in API telemetry (`api_request_metrics`) tracking rolling RPM, 4xx/5xx error rates, mean & nearest-rank P95 latency, normalized endpoints, and 5-minute active devices. |
+| **Secondary Relief Modules** | `/find`, `/medical/[incidentId]` | **MissingLink** fuzzy registry search (`needs verification`) and consent-gated **Medical Relay** one-page handover. |
 
-## Resource matching
+---
 
-Matching is rule-based and fully explainable.
+## End-to-End Architecture
 
-**Hard filters**
+```text
+┌───────────────────────────────────────────────────────────────────────────┐
+│ Next.js 16 Frontend & API (App Router, React 19, TypeScript, Tailwind 4)  │
+│  • Citizen (/report, /citizen, /agent/[incidentId])                       │
+│  • NGO (/ngo)  • District (/district, /demo)  • Observability (/observability)
+└──────────┬──────────────────────────────┬─────────────────────────────────┘
+           │                              │ SQLite (better-sqlite3) / Turso (@libsql/client)
+           │ Bearer AGENT_TOKEN           ▼
+           │                   ┌─────────────────────────────────────────────┐
+           │                   │ Authority DB (incidents, requests, devices, │
+           │                   │ request_recipients, automation_jobs,        │
+           │                   │ ml_analysis_jobs, incident_ml_analysis,     │
+           │                   │ api_request_metrics)                        │
+           │                   └──────────┬──────────────────────────────────┘
+           ▼                              │ Bearer DEVICE_TOKEN_NGO1
+┌───────────────────────────┐             ▼
+│ Laptop Playwright Worker  │  ┌─────────────────────────────────────────────┐
+│  • scripts/agent-worker.ts│  │ Raspberry Pi 4 (Two Independent Daemons)    │
+│  • Opens visible Chromium │  │  1. resqnet_box.py -> GPIO LEDs/Button/LoRa │
+│  • Halts AWAITING_APPROVAL│  │  2. ml_worker.py + ml_engine.py             │
+└───────────────────────────┘  │     Runs all 6 .pkl artifacts asynchronously │
+                               └─────────────────────────────────────────────┘
+```
 
-- The resource's capability must cover the needed resource type.
-- If the incident includes people needing mobility assistance, shelters must be wheelchair accessible.
+---
 
-**Score (0-100)**
+## Citizen, NGO, and District Workflows
 
-| Factor | Weight |
+1. **Report & Confirm (`/report` → `/api/intake/confirm`):**
+   - Citizens submit plain-text or voice emergency descriptions.
+   - `computePriority()` in [src/lib/priority.ts](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/src/lib/priority.ts) computes a deterministic `0–15` score from hazard exposure, mobility needs, medical urgency, vulnerable demographics, and headcount.
+   - Confirming persists nullable optional field indicators (`injured_count`, `trapped_count`, `water_level`, `fire_spreading`, `structural_damage`, `unconscious`, `vehicles_involved`) without inventing defaults, immediately enqueues an ML analysis job, and broadcasts to `NGO1`, `NGO2`, and `NGO3`.
+2. **Atomic NGO Acceptance (`/ngo` → `/api/ngo/requests/[id]/accept`):**
+   - Only the first valid NGO update (`WHERE status = 'BROADCAST' AND expires_at > now`) wins the request (`200 OK`); competing NGOs receive `409 Conflict` (`CLAIMED_BY_OTHER`).
+   - Acceptance enqueues a Playwright `automation_jobs` record (`PENDING`).
+3. **Human-Gated Portal Automation (`npm run agent`):**
+   - [scripts/agent-worker.ts](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/scripts/agent-worker.ts) claims `PENDING` jobs, inspects `/portals/rescue` and `/portals/shelters`, scores options via `scoreResource()`, populates `/portals/ngo-response`, captures a screenshot, and pauses at `AWAITING_APPROVAL` until an NGO operator clicks **Approve Submission**.
+   - On headless cloud deployments without Chromium (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`), server-side [src/lib/agent/loop.ts](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/src/lib/agent/loop.ts) automatically falls back to deterministic database scoring and direct confirmation so citizen workflows never stall.
+4. **Escalation & District Command (`/district`):**
+   - If `NGO_RESPONSE_TIMEOUT_SEC` (`60s` default) expires with zero acceptances, `expireDueRequests()` transitions the request to `ESCALATED` for District acknowledgement (`POST /api/district/requests/[id]/acknowledge`).
+
+---
+
+## Adaptive Voice Triage & Priority Scoring
+
+* **Speech Capture:** [src/components/VoiceIntakeModal.tsx](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/src/components/VoiceIntakeModal.tsx) transcribes live speech via browser `SpeechRecognition` / `webkitSpeechRecognition` (or sample distress prompts).
+* **Emotional Classification:** [src/app/api/voice/triage-and-speak/route.ts](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/src/app/api/voice/triage-and-speak/route.ts) uses `gemini-1.5-flash` (with offline regex/keyword fallback `heuristicVoiceTriage()`) to classify distress into states (`DROWNING_EMERGENCY`, `PANTING_SHOCK` / `SEVERE_PANIC`, `CRITICAL_INJURY`, `DISTRESSED_CALM`) and pre-fill structured intake fields.
+* **ElevenLabs Adaptive Synthesis:** Uses `eleven_turbo_v2_5` (Rachel voice `21m00Tcm4TlvDq8ikWAM`) with elevated `stability` (`0.85–0.90`), `similarity_boost: 0.85`, low `style: 0.15`, and `use_speaker_boost: true` for calm pacing during panic; falls back cleanly to browser `window.speechSynthesis` (`rate = 0.95`).
+* **Strict Rule Boundary:** LLMs and ML models **never** replace `computePriority()` or override emergency dispatch ordering.
+
+---
+
+## Raspberry Pi 4 Hardware Box & Edge ML Inference
+
+All ML inference executes **exclusively on the Raspberry Pi 4**—never on the Next.js website host:
+
+1. **GPIO Alert & Standby LoRa Daemon ([pi-device/resqnet_box.py](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/pi-device/resqnet_box.py)):**
+   - Polls `GET /api/device/state` every 1s using SHA-256 hashed Bearer `DEVICE_TOKEN`.
+   - Controls Red/Amber/Green LEDs (`GPIO 17/27/22`), buzzer (`GPIO 18`), and physical accept button (`GPIO 16` → `POST /api/device/accept`).
+   - On escalation (`AMBER`), verifies `SX1278` LoRa SPI hardware readiness and formats the 7-field CRC-16/CCITT-FALSE standby packet.
+2. **Edge ML Worker ([pi-device/ml_worker.py](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/pi-device/ml_worker.py) & [pi-device/ml_engine.py](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/pi-device/ml_engine.py)):**
+   - Loads all 6 artifacts in `ml_models/` **once at startup** (`numpy` + `scikit-learn` + `joblib`, no `pandas` required):
+     - **Severity Predictor (`severity_predictor.pkl`):** `OneHotEncoder` + 300-tree `RandomForestClassifier` predicting `Critical` / `High` / `Medium` / `Low` + class probabilities (synthetic held-out prototype accuracy: `89.5%`).
+     - **Statistical Anomaly Detector (`anomaly_detector.pkl`, `anomaly_features.pkl`):** 200-tree `IsolationForest` (`contamination=0.05`) over 8 numeric fields (synthetic prototype accuracy `94.6%`, anomaly precision/recall `46%`), kept **strictly separate** from 8 deterministic field conflict checks (`NEGATIVE_*`, `TRAPPED_EXCEEDS_PEOPLE`, `INJURED_EXCEEDS_PEOPLE`, `INVALID_WATER_LEVEL`, `UNCONSCIOUS_WITH_ZERO_INJURIES`).
+     - **Duplicate Detector (`duplicate_detector.pkl`, `duplicate_vectorizer.pkl`, `duplicate_config.pkl`):** 367-term TF-IDF (`1,2`-grams) + 300-tree `RandomForestClassifier` over cosine similarity, fuzzy text match, location proximity (`<= 0.5 km` or normalized string), incident type match, and time delta (`threshold = 0.3`; synthetic prototype accuracy `76.7%`, precision `94.4%`, recall `56.7%`).
+   - Polls `GET /api/device/ml/jobs/next`, analyzes every confirmed incident regardless of NGO acceptance, preserves missing optional inputs inside `unavailable_features` without triggering false validation conflicts, and posts results to `POST /api/device/ml/jobs/[id]/result`.
+
+Deploy to a Raspberry Pi 4 from Windows PowerShell:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/deploy-pi-ml.ps1 -PiHost "pi@raspberrypi.local" -BackendUrl "https://your-resqnet-host" -DeviceToken "<DEVICE_TOKEN>"
+```
+See [pi-device/README.md](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/pi-device/README.md) and [pi-device/README-ML.md](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/pi-device/README-ML.md) for wiring and systemd service commands.
+
+---
+
+## Custom SQLite Application Observability
+
+RESQNET includes an integrated, zero-external-dependency observability system at **`/observability`**:
+
+* **Instrumentation (`withMetrics` in [src/lib/observability/instrumentation.ts](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/src/lib/observability/instrumentation.ts)):** Wraps all 44 application API route files (`45` handlers), measures monotonic execution time (`process.hrtime.bigint()`), captures exact final HTTP status codes (recording uncaught errors as `500` without altering propagation), collapses dynamic IDs into `[id]`, excludes `/api/observability/metrics`, and never records bodies, headers, tokens, or PII.
+* **Storage ([src/lib/observability/store.ts](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/src/lib/observability/store.ts)):** Persists telemetry into `api_request_metrics` inside SQLite/Turso with timestamp/endpoint indexes and throttled **7-day retention pruning**.
+* **Metrics Exposed (`GET /api/observability/metrics`):**
+  - Rolling Requests per Minute & Total Requests (`5m` / `15m` / `1h` / `6h` / `24h` windows)
+  - Failed Requests (`>= 400`) split between `4xx` Client Errors and `5xx` Server Errors
+  - Error Rate Percentage (`(failed / total) * 100`)
+  - Arithmetic Mean & Nearest-Rank **P95** Response Latency (`ceil(0.95 * N)`)
+  - Distinct Active Authenticated Devices (`devices.last_seen_at` within the last 5 minutes)
+  - Normalized Endpoint Request & Error Breakdown + Time-Series Charts
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
 |---|---|
-| Capability fit | 40 |
-| Distance (haversine) | 30 |
-| Accessibility fit | 15 |
-| Verification level | 10 |
-| Data freshness | 5 |
+| **Frontend** | Next.js `16.4.6` (App Router), React `19.3.0`, TypeScript `5`, Tailwind CSS `4.3.3`, `motion`, `lucide-react` |
+| **Backend & Auth** | Next.js Node Route Handlers, `crypto.scryptSync` + HMAC-SHA256 role cookies, SHA-256 `devices.token_hash` |
+| **Database** | SQLite via `better-sqlite3` (`^13.2.0`, Node `>=22`) locally; hosted Turso/LibSQL via `@libsql/client` (`^0.18.0`) |
+| **Voice & Extraction** | `@google/generative-ai` (`gemini-1.5-flash`), `elevenlabs` (`eleven_turbo_v2_5`), Web Speech API |
+| **Browser Automation** | `playwright` (`^1.65.1`) standalone worker (`tsx`) + server cloud fallback |
+| **Edge Hardware & ML** | Python 3, `gpiozero`, `spidev`, `requests`, `scikit-learn`, `joblib`, `numpy` |
+| **Dev Productivity** | `husky` (`^9.1.7`) commit classification hooks + GitHub Actions README generator |
 
-**Incident priority** is also rule-based: hazard exposure, mobility limitation, medical need, and presence of children or elderly people each add weighted points, scaled by headcount. The breakdown is always shown.
+---
 
-## Request lifecycle
+## Project Structure
 
-| Status | Meaning | Set by |
-|---|---|---|
-| Reported | Incident captured and confirmed by the user | RESQNET |
-| Matched | Suitable resources identified | RESQNET |
-| Submitted | Request actually submitted to a portal (with a parsed confirmation) | RESQNET |
-| Acknowledged | Portal confirmed receipt | Portal response |
-| Verified | Details checked by an authorised coordinator | Coordinator |
-| Resolved | Assistance confirmed as completed | Coordinator |
+```text
+ResQueNet/
+├── ml_models/                  # 6 pre-trained scikit-learn .pkl model/config artifacts
+├── pi-device/                  # Raspberry Pi 4 GPIO alert daemon + local ML engine/worker
+├── scripts/
+│   ├── agent-worker.ts         # Standalone Playwright Chromium worker (`npm run agent`)
+│   ├── seed.ts                 # Database migration + credential seeding (`npm run seed`)
+│   ├── acceptance-tests.ts     # End-to-end coordination tests (`npm run test:e2e`)
+│   ├── ml-tests.ts             # Pi ML engine & job queue tests (`npm run test:ml`)
+│   ├── observability-tests.ts  # SQLite observability tests (`npm run test:observability`)
+│   ├── challenge1-tests.ts     # Commit classifier & README generator tests (`npm run test:challenge1`)
+│   ├── deploy-pi-ml.ps1        # Windows SCP/SSH deployment script for Raspberry Pi 4
+│   ├── commit-classifier/      # wHACKiest Husky pre-commit / commit-msg classifier
+│   └── readme-generator/       # GitHub Actions architectural analyzer
+├── src/
+│   ├── app/                    # Pages (/report, /citizen, /ngo, /district, /dashboard, /observability, /portals/*)
+│   │   └── api/                # 45 instrumented route handlers + /api/observability/metrics
+│   ├── components/             # Navbar, VoiceIntakeModal, MlAdvisoryCard, status/trust badges
+│   └── lib/
+│       ├── agent/              # Playwright loop, tools, cloud fallback
+│       ├── db/                 # Unified SQLite/Turso adapter, schema.sql, seed.ts
+│       ├── ml/                 # Pi ML job queue (`queue.ts`, `types.ts`) — zero host ML inference
+│       ├── observability/      # `withMetrics` instrumentation & SQLite telemetry store
+│       ├── auth.ts             # Multi-role cookies, scrypt verification, device/agent Bearer auth
+│       ├── coordination.ts     # Simultaneous broadcast, atomic NGO accept, 60s escalation
+│       ├── priority.ts         # Deterministic computePriority()
+│       └── scorer.ts           # Deterministic RescueMatch resource scoring
+├── Dockerfile                  # Lightweight Node 22 Bookworm container for cloud deployment
+└── package.json
+```
 
-A failed submission is shown as **Submission failed** with the reason. RESQNET never shows "dispatched" or implies a rescue is on its way.
+---
 
-## Trust and safety
-
-- A permanent banner directs users to **112 / local disaster helpline** first.
-- The agent **never submits** without an explicit user approval.
-- Every record is badged `OFFICIAL`, `USER-REPORTED` or `SIMULATED`, with an availability-confirmed flag and a last-checked time.
-- The LLM only extracts structure from text. It does not rank resources, assign priority or claim availability.
-- Medical data is stored locally, attached only with per-incident consent, and never scraped from third parties.
-- MissingLink uses only public registry fields and never states that a person has been found; results are possible matches pending human verification.
-- Real public pages are accessed read-only. Form submission only targets the bundled simulated portals.
-
-## Getting started
+## Getting Started (Local Development)
 
 ### Prerequisites
+- **Node.js `>= 22`** (`better-sqlite3@13.2.0` requires Node 22+)
+- **Python `3.10+`** (optional locally for running `pi-device/ml_engine.py` or `npm run test:ml`)
 
-- Node.js 18 or later
-- A Gemini API key
+### Installation & Startup
 
-### Installation
-
-```bash
-git clone https://github.com/<your-username>/resqnet.git
-cd resqnet
+```powershell
+git clone https://github.com/code-silver01/ResQueNet.git
+cd ResQueNet
 npm install
 npx playwright install chromium
-cp .env.example .env
+Copy-Item .env.local.example .env.local
 ```
 
-Add your API key to `.env`, then seed the database and start the app:
+Configure passwords, secrets, and optional API keys inside `.env.local`, then seed and run:
 
-```bash
+```powershell
+# Terminal 1 — Web application (http://localhost:3000)
 npm run seed
 npm run dev
+
+# Terminal 2 — Optional standalone Playwright browser worker (for NGO Portal Auto-Fill)
+npm run agent
 ```
 
-Open `http://localhost:3000`.
+Log in at `http://localhost:3000/login` using the seeded usernames (`citizen1`, `ngo1`, `ngo2`, `ngo3`, `district1`) with the passwords configured in `.env.local` (or printed once by `npm run seed`). Visit `http://localhost:3000/observability` to inspect real-time SQLite telemetry.
 
-### Quick tour
+---
 
-1. Click **Use sample flood report**.
-2. Review and confirm the extracted incident.
-3. Watch the agent open sources and build the comparison table.
-4. Review the pre-filled rescue request and click **Approve**.
-5. Open `/portals/admin` and mark the request **Acknowledged**.
-6. Watch the dashboard status update.
-7. Try **Find a person** and the medical handover from the incident page.
+## Configuration & Environment Variables
 
-## Configuration
+See [.env.local.example](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/.env.local.example) for the complete template:
 
-| Variable | Description | Default |
+| Variable | Purpose | Default / Notes |
 |---|---|---|
-| `GEMINI_API_KEY` | API key for incident extraction and fallback parsing | required |
-| `HEADLESS` | Run the agent browser headless (`true`) or visible (`false`) | `false` |
-| `REAL_ADVISORY_URL` | Optional public advisory page to read (read-only) | cached snapshot |
-| `DATABASE_PATH` | SQLite file location | `./data/resqnet.db` |
+| `GEMINI_API_KEY` | Incident extraction & voice triage LLM | Optional (built-in deterministic heuristic fallback) |
+| `ELEVENLABS_API_KEY` / `ELEVENLABS_VOICE_ID` | Adaptive emergency voice synthesis | Optional (falls back to browser `speechSynthesis`) |
+| `SESSION_SECRET` | HMAC-SHA256 cookie signing secret | Set a 32+ char secret in production |
+| `AGENT_TOKEN` | Bearer token for `npm run agent` | Required by `/api/agent/jobs/*` |
+| `DEVICE_TOKEN_NGO1` | Bearer token for Raspberry Pi device | Stored SHA-256 hashed in `devices` |
+| `SEED_*_PASSWORD` | Passwords for `citizen1`, `ngo1..3`, `district1` | Synced into `users` on `seedDatabase()` |
+| `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Hosted LibSQL/Turso database | Optional; falls back to local `resqnet.db` |
+| `NGO_RESPONSE_TIMEOUT_SEC` | Seconds before unaccepted broadcast escalates | `60` |
+| `DEVICE_HOLD_SEC` | Hold time for GREEN/AMBER Pi LED states | `30` |
+| `FORCE_HTTPS` | Require HTTPS on device/agent routes | `false` (`true` behind TLS proxy) |
 
-## Project structure
+---
 
-```
-resqnet/
-├── app/                    # Next.js pages and API routes
-│   ├── (ui)/               # report, confirm, agent run, approval, dashboard
-│   ├── api/                # incidents, requests, SSE stream, MissingLink, handover
-│   └── portals/            # simulated rescue, shelter, hospital, registry, admin portals
-├── agent/                  # Playwright worker and tool functions
-├── lib/
-│   ├── scoring/            # rule-based matching and priority scoring
-│   ├── extraction/         # LLM incident and page extraction
-│   └── db/                 # schema, queries, seed data
-├── data/                   # SQLite file and cached advisory snapshot
-├── public/screenshots/     # agent step screenshots
-└── README.md
-```
+## Testing & Verification
+
+| Script | Purpose |
+|---|---|
+| `npm run test:observability` | Validates SQLite `api_request_metrics` capture, 4xx/5xx separation, P95 calculation, self-exclusion, active devices, and 7-day retention |
+| `npm run test:ml` | Tests Pi Python `ml_engine.py` across all 6 `.pkl` artifacts, job claiming, idempotency, stale lease recovery, and zero website ML inference |
+| `npm run test:challenge1` | Tests wHACKiest commit classifier rules, sensitive-file exclusion, and README generator analyzer |
+| `npm run test:e2e` | End-to-end live server broadcast, atomic NGO race acceptance, timeout escalation, and agent approval gates |
+| `npm run build` | Production Next.js webpack + TypeScript verification |
+
+---
+
+## Deployment Notes (Docker & Render)
+
+[Dockerfile](file:///c:/Users/adity/OneDrive/Desktop/ResQueNet/ResQueNet/Dockerfile) uses `node:22-bookworm-slim` (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, `--max-old-space-size=320`) so the web server runs reliably inside 512 MB cloud containers while binding automatically to `$PORT`:
+
+- Set `SESSION_SECRET`, `AGENT_TOKEN`, `DEVICE_TOKEN_NGO1`, `SEED_*_PASSWORD`, `FORCE_HTTPS=true`, and `NEXT_PUBLIC_BASE_URL` in your cloud environment.
+- Add `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` so incident data and metrics persist across free-tier sleeps and redeploys.
+- Point your local Playwright worker at Render when needed:
+  ```powershell
+  $env:BASE_URL="https://<your-render-service>.onrender.com"
+  npm run agent
+  ```
+
+---
+
+## Developer Tooling (Commit Classifier & README Generator)
+
+- **Husky Git Hooks (`.husky/`):** `pre-commit` and `prepare-commit-msg` analyze `git diff --cached` (excluding `.env*`, keys, and credentials) to suggest `<prefix>: <short description>` across the 9 wHACKiest prefixes (`whack`, `unbreak`, `polish`, `brainwave`, `experiment`, `blueprint`, `scribble`, `tune`, `checkpoint`), and `commit-msg` enforces the convention.
+- **CLI Commands:** Run `npm run classify` or `npm run readme:generate` locally; `.github/workflows/readme-generator.yml` automates repository documentation analysis on push.
+
+---
 
 ## Limitations
 
-- Bundled portals and records are simulated; no real rescue availability is implied.
-- Intake is text-based in the current version.
-- The agent depends on page structure; the LLM fallback and cached snapshots reduce but do not remove this fragility.
-- Distance uses straight-line calculation, not road or flood-aware routing.
-- This is not a substitute for emergency services.
-
-## Roadmap
-
-- Voice intake with real-time speech recognition and spoken read-back
-- Cloud backend: managed auth, queues, notifications and a containerised browser worker
-- Multilingual intake and responses for regional languages
-- Flood-aware routing and live resource status feeds
-- Fuller MissingLink and Medical Relay with formal consent and data-governance controls
-- Adapters for additional portals and disaster types
-
-## Contributing
-
-Contributions are welcome. Please open an issue to discuss a change, keep new portal adapters isolated under `agent/`, and include tests for any scoring changes.
-
-## Multi-Role Coordination, Hardware Alert Box & Standalone Agent
-
-RESQNET extends the core flow with role-based auth, atomic NGO dispatch, DB-driven District escalation, a presenter-laptop Playwright worker, and a Raspberry Pi alert box:
-
-1. **Roles & Seeded Credentials (`/login`)**:
-   - Run `npm run seed` to create `citizen1`, `ngo1`, `ngo2`, `ngo3`, `district1`, and the hashed `NGO1` hardware token (`dev-ngo1-pi`). Passwords come from `.env.local` or are generated & printed once to stdout.
-2. **Hosted DB or Local SQLite**:
-   - Set `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` for persistent hosted Turso/LibSQL (recommended on Render free tier / serverless), or omit for local `resqnet.db`.
-3. **Standalone Presenter Agent Worker (`npm run agent`)**:
-   - Configure `BASE_URL` and `AGENT_TOKEN` on your laptop and run `npm run agent`.
-   - Claims `PENDING` jobs from NGO acceptance, opens `/portals/ngo-response`, fills fields, uploads screenshot, halts at `AWAITING_APPROVAL`, and submits only after supervisor approval on `/ngo`.
-4. **Raspberry Pi Box (`pi-device/`)**:
-   - Python 3 GPIO service polling `/api/device/state` every second (see `pi-device/README.md`).
-   - Lights RED + buzzer on `BROADCAST`, turns GREEN on button accept (`POST /api/device/accept`), and on timeout turns AMBER while printing the compact 7-field JSON packet + hex + CRC-16/CCITT-FALSE with `RF TRANSMISSION DISABLED: packet prepared only, not transmitted`.
-5. **Demo Control Panel (`/demo`, District role)** & **Acceptance Tests**:
-   ```bash
-   npm run build
-   npm run test:e2e
-   ```
-
-## License
-
-Add a license of your choice (for example MIT) in a `LICENSE` file.
+- All bundled portals (`/portals/*`) and rescue/shelter/hospital inventories are simulated.
+- ML models were trained on synthetic prototype data and act strictly as human-reviewed decision support.
+- Resource distances use Haversine straight-line geometry rather than flood-aware road routing.
+- `api_request_metrics` retention automatically prunes samples older than 7 days (`METRICS_RETENTION_DAYS = 7`).
