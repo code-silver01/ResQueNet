@@ -16,34 +16,34 @@ const ROLES: Array<{
   usernameHint: string;
   accent: string;
 }> = [
-  {
-    key: "citizen",
-    title: "Citizen",
-    subtitle: "Report distress incidents, run intake & track live NGO/District assignment.",
-    badge: "CITIZEN PORTAL",
-    icon: "🆘",
-    usernameHint: "citizen1",
-    accent: "border-[#ff5a1f] bg-[#FFEAE0] dark:border-rose-500 dark:bg-rose-950/30",
-  },
-  {
-    key: "ngo",
-    title: "NGO Responder",
-    subtitle: "Monitor broadcast alerts, accept requests, review & approve browser-agent forms.",
-    badge: "NGO DISPATCH",
-    icon: "🚤",
-    usernameHint: "ngo1, ngo2, or ngo3",
-    accent: "border-emerald-600 bg-emerald-50/90 dark:border-emerald-500 dark:bg-emerald-950/30",
-  },
-  {
-    key: "district",
-    title: "District Authority",
-    subtitle: "Manage escalated requests when NGOs time out, inspect timelines & control demo state.",
-    badge: "COMMAND AUTHORITY",
-    icon: "🏛️",
-    usernameHint: "district1",
-    accent: "border-[#2c4be0] bg-[#E8EDFF] dark:border-amber-500 dark:bg-amber-950/30",
-  },
-];
+    {
+      key: "citizen",
+      title: "Citizen",
+      subtitle: "Report distress incidents, run intake & track live NGO/District assignment.",
+      badge: "CITIZEN PORTAL",
+      icon: "🆘",
+      usernameHint: "citizen1",
+      accent: "border-[#ff5a1f] bg-[#FFEAE0] dark:border-rose-500 dark:bg-rose-950/30",
+    },
+    {
+      key: "ngo",
+      title: "NGO Responder",
+      subtitle: "Monitor broadcast alerts, accept requests, review & approve browser-agent forms.",
+      badge: "NGO DISPATCH",
+      icon: "🚤",
+      usernameHint: "ngo1, ngo2, or ngo3",
+      accent: "border-emerald-600 bg-emerald-50/90 dark:border-emerald-500 dark:bg-emerald-950/30",
+    },
+    {
+      key: "district",
+      title: "District Authority",
+      subtitle: "Manage escalated requests when NGOs time out, inspect timelines & control demo state.",
+      badge: "COMMAND AUTHORITY",
+      icon: "🏛️",
+      usernameHint: "district1",
+      accent: "border-[#2c4be0] bg-[#E8EDFF] dark:border-amber-500 dark:bg-amber-950/30",
+    },
+  ];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -71,9 +71,25 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role: selectedRole, username, password }),
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setError(data.error || "Sign in failed.");
+      const rawText = await res.text();
+      let data: { success?: boolean; error?: string; redirectTo?: string } = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(
+            !res.ok
+              ? `Server returned HTTP ${res.status} (${rawText.slice(0, 120)}).`
+              : `Invalid JSON response from login endpoint.`
+          );
+        }
+      } else if (!res.ok) {
+        throw new Error(
+          `Server returned HTTP ${res.status} with an empty response. On Render/cloud, check service memory/logs or wait a few seconds for cold start.`
+        );
+      }
+      if (!res.ok || !data.success || !data.redirectTo) {
+        setError(data.error || `Sign in failed (HTTP ${res.status}).`);
         return;
       }
       router.push(data.redirectTo);
@@ -114,11 +130,10 @@ export default function LoginPage() {
                 key={r.key}
                 type="button"
                 onClick={() => handleSelectRole(r.key)}
-                className={`text-left p-5 rounded-2xl border-2 transition-all ${
-                  isSelected
+                className={`text-left p-5 rounded-2xl border-2 transition-all ${isSelected
                     ? `${r.accent} shadow-md`
                     : "border-slate-200 dark:border-slate-800 bg-white dark:bg-[#121827] hover:border-slate-300 dark:hover:border-slate-700"
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-3xl">{r.icon}</span>

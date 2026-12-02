@@ -1,36 +1,30 @@
-# Official Playwright image with pre-installed system dependencies
-FROM mcr.microsoft.com/playwright:v1.50.0-jammy
+# Lightweight Node 20 runtime (Playwright Chromium runs on presenter laptop via `npm run agent`, not on the web container)
+FROM node:20-bookworm-slim
 
 WORKDIR /app
 
-# Install native compilation tools for better-sqlite3
-RUN apt-get update && apt-get install -y python3 build-essential && rm -rf /var/lib/apt/lists/*
+# Build tools needed only if native modules (better-sqlite3) compile from source
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
 
-# Copy package manifests
+# Skip downloading headless Chromium inside the Render web server container
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+ENV HUSKY=0
+ENV NEXT_TELEMETRY_DISABLED=1
+
 COPY package*.json ./
-
-# Install npm dependencies (using npm install for cross-platform resilience)
 RUN npm install
 
-# Ensure Playwright Chromium browser binary is installed
-RUN npx playwright install chromium
-
-# Copy application code
+# Copy application source and schema files
 COPY . .
 
-# Set environment defaults
 ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV PLAYWRIGHT_HEADLESS=true
-ENV HOSTNAME="0.0.0.0"
-ENV PORT=3000
-ENV NEXT_PUBLIC_BASE_URL=http://localhost:3000
+ENV HOSTNAME=0.0.0.0
 
-# Build Next.js
-RUN npm run build
+RUN npm run build && npm prune --omit=dev
 
-# Expose server port
 EXPOSE 3000
 
-# Start production server explicitly bound to 0.0.0.0 and port 3000
-CMD ["npx", "next", "start", "-H", "0.0.0.0", "-p", "3000"]
+# Run Next.js directly (respects Render's injected $PORT, defaults to 3000 locally)
+CMD ["./node_modules/.bin/next", "start", "-H", "0.0.0.0"]
