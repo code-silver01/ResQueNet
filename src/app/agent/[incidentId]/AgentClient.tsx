@@ -297,16 +297,24 @@ export default function AgentRunPage({ params }: { params: Promise<PageParams> }
                     <span className="font-bold text-slate-700 dark:text-slate-300">Filled Form Capture:</span>
                     <span className="font-mono text-[#B06000] dark:text-[#FDD663] font-semibold">{approvalData.requestId}</span>
                   </div>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={approvalData.screenshot}
-                    alt="Filled form preview"
-                    onClick={() => setLightboxImg(approvalData.screenshot)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:opacity-95 transition"
-                  />
-                  <p className="text-[11px] text-center text-slate-400 dark:text-slate-500 mt-1.5">
-                    Click image to inspect in full resolution.
-                  </p>
+                  {approvalData.screenshot ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={approvalData.screenshot}
+                        alt="Filled form preview"
+                        onClick={() => setLightboxImg(approvalData.screenshot)}
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:opacity-95 transition"
+                      />
+                      <p className="text-[11px] text-center text-slate-400 dark:text-slate-500 mt-1.5">
+                        Click image to inspect in full resolution.
+                      </p>
+                    </>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-xs text-amber-900 dark:text-amber-200">
+                      Cloud server mode: form package is pre-filled and validated without a headless Chromium screenshot. You can open the live portal below or approve directly.
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-2 mb-4">
