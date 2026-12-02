@@ -4,10 +4,11 @@ import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 import { claimNextMlJobForPi } from "@/lib/ml/queue";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   await seedDatabase();
   const auth = await authenticateDevice(req);
   if ("error" in auth) return auth.error;
@@ -32,3 +33,5 @@ export async function GET(req: NextRequest) {
     ...claimed,
   });
 }
+
+export const GET = withMetrics("/api/device/ml/jobs/next", handleGET);

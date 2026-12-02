@@ -220,6 +220,16 @@ export async function authenticateDevice(req: NextRequest): Promise<
     return { error: NextResponse.json({ error: "Unknown device token" }, { status: 401 }) };
   }
 
+  // Record authenticated device activity non-blockingly for all device endpoints
+  try {
+    await db.run("UPDATE devices SET last_seen_at = ? WHERE id = ?", [
+      new Date().toISOString(),
+      row.id,
+    ]);
+  } catch {
+    // Telemetry timestamp update must never fail device authentication
+  }
+
   return { device: row };
 }
 

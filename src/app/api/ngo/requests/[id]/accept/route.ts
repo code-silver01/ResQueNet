@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
 import { acceptRequestAtomically } from "@/lib/coordination";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(
+async function handlePOST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -37,3 +38,5 @@ export async function POST(
     acceptedAt: outcome.acceptedAt,
   });
 }
+
+export const POST = withMetrics("/api/ngo/requests/[id]/accept", handlePOST);

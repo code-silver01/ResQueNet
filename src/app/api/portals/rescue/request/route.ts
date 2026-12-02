@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     await seedDatabase();
     const db = await getDbClient();
@@ -49,3 +50,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
+
+export const POST = withMetrics("/api/portals/rescue/request", handlePOST);

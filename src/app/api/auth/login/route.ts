@@ -9,10 +9,11 @@ import {
   isHttpsRequest,
   UserRole,
 } from "@/lib/auth";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     await seedDatabase();
     const body = await req.json();
@@ -79,3 +80,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const POST = withMetrics("/api/auth/login", handlePOST);

@@ -221,6 +221,8 @@ export async function ensureMigrated(client: DbClient): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_jobs_status ON automation_jobs(status, ts);
     CREATE INDEX IF NOT EXISTS idx_ml_jobs_status ON ml_analysis_jobs(status, created_at);
     CREATE INDEX IF NOT EXISTS idx_ml_analysis_status ON incident_ml_analysis(analysis_status);
+    CREATE INDEX IF NOT EXISTS idx_api_metrics_timestamp ON api_request_metrics(timestamp);
+    CREATE INDEX IF NOT EXISTS idx_api_metrics_endpoint_ts ON api_request_metrics(endpoint, timestamp);
   `);
 
   globalForDb.__resqnetMigrated = true;

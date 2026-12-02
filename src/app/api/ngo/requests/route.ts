@@ -4,10 +4,11 @@ import { seedDatabase } from "@/lib/db/seed";
 import { requireApiRole } from "@/lib/auth";
 import { expireDueRequests } from "@/lib/coordination";
 import { formatIncidentMlAnalysisRow } from "@/lib/ml/queue";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const auth = await requireApiRole(req, ["ngo"]);
   if ("error" in auth) return auth.error;
 
@@ -119,3 +120,5 @@ function safeParseJson<T>(raw: string, fallback: T): T {
     return fallback;
   }
 }
+
+export const GET = withMetrics("/api/ngo/requests", handleGET);

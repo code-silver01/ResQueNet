@@ -4,10 +4,11 @@ import { seedDatabase } from "@/lib/db/seed";
 import { authenticateDevice } from "@/lib/auth";
 import { insertRequestEvent } from "@/lib/coordination";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   await seedDatabase();
   const auth = await authenticateDevice(req);
   if ("error" in auth) return auth.error;
@@ -51,3 +52,5 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ success: true, ts: nowIso });
 }
+
+export const POST = withMetrics("/api/device/event", handlePOST);

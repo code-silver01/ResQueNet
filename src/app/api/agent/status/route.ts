@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDbClient } from "@/lib/db/index";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const requestId = req.nextUrl.searchParams.get("requestId");
   if (!requestId) {
     return NextResponse.json({ error: "Missing requestId" }, { status: 400 });
@@ -17,3 +18,5 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({ request, steps });
 }
+
+export const GET = withMetrics("/api/agent/status", handleGET);

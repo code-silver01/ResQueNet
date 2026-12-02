@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
 import { broadcastExistingRequest } from "@/lib/coordination";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(
+async function handlePOST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -20,3 +21,5 @@ export async function POST(
 
   return NextResponse.json({ success: true, ...result });
 }
+
+export const POST = withMetrics("/api/citizen/requests/[id]/broadcast", handlePOST);

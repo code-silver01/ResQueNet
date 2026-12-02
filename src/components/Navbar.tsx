@@ -51,17 +51,20 @@ export default function Navbar() {
       ? [
           { href: "/ngo", label: `🚤 NGO Queue (${user.ngoId || "NGO"})` },
           { href: "/portals/ngo-response", label: "🌐 Response Portal" },
+          { href: "/observability", label: "📈 Observability" },
         ]
       : user?.role === "district"
       ? [
           { href: "/district", label: "🏛️ District Escalations" },
           { href: "/demo", label: "🎛️ Demo Control" },
+          { href: "/observability", label: "📈 Observability" },
           { href: "/portals/admin", label: "🛡️ Admin Portal" },
         ]
       : [
           { href: "/citizen", label: "🆘 Citizen Home" },
           { href: "/report", label: "🚨 Report Incident" },
           { href: "/dashboard", label: "📊 Incident Dashboard" },
+          { href: "/observability", label: "📈 Observability" },
           { href: "/find", label: "🔍 Find a Person" },
           { href: "/portals/rescue", label: "🌐 Demo Portals" },
         ];

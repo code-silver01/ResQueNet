@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { ElevenLabsClient } from "elevenlabs";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     const { transcript } = await req.json();
 
@@ -269,3 +270,5 @@ function heuristicVoiceTriage(text: string) {
     },
   };
 }
+
+export const POST = withMetrics("/api/voice/triage-and-speak", handlePOST);

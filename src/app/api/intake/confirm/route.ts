@@ -7,6 +7,7 @@ import { requireApiRole } from "@/lib/auth";
 import { createBroadcastRequest, createSubmittedRequest } from "@/lib/coordination";
 import { enqueueIncidentMlJob } from "@/lib/ml/queue";
 import { v4 as uuidv4 } from "uuid";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ function parseNullableBoolInt(val: unknown): number | null {
   return Number.isFinite(num) ? (num > 0 ? 1 : 0) : null;
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     const auth = await requireApiRole(req, ["citizen"]);
     if ("error" in auth) return auth.error;
@@ -158,3 +159,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
+
+export const POST = withMetrics("/api/intake/confirm", handlePOST);

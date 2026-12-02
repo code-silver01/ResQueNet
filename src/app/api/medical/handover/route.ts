@@ -4,10 +4,11 @@ import { seedDatabase } from "@/lib/db/seed";
 import { generateHandoverHTML, MedicalProfileData } from "@/lib/handover";
 import { requireApiRole } from "@/lib/auth";
 import { v4 as uuidv4 } from "uuid";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const auth = await requireApiRole(req, ["citizen", "ngo"]);
   if ("error" in auth) return auth.error;
 
@@ -63,3 +64,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
+
+export const POST = withMetrics("/api/medical/handover", handlePOST);

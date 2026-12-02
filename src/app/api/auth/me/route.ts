@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ALL_ROLES, getRoleCookieName, verifySessionToken, SessionPayload, UserRole } from "@/lib/auth";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ function inferRoleFromPath(pathParam: string): UserRole | null {
   return null;
 }
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const pathParam = req.nextUrl.searchParams.get("path") || "";
   const preferredRole = inferRoleFromPath(pathParam);
 
@@ -48,3 +49,5 @@ export async function GET(req: NextRequest) {
     activeRoles: Object.keys(sessions),
   });
 }
+
+export const GET = withMetrics("/api/auth/me", handleGET);

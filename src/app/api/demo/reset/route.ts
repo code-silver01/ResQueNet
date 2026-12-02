@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 import { requireApiRole } from "@/lib/auth";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const auth = await requireApiRole(req, ["district"]);
   if ("error" in auth) return auth.error;
 
@@ -28,3 +29,5 @@ export async function POST(req: NextRequest) {
     message: "All requests, jobs, events, incidents, and device holds cleared.",
   });
 }
+
+export const POST = withMetrics("/api/demo/reset", handlePOST);

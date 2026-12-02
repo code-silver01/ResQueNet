@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDbClient } from "@/lib/db/index";
 import { authenticateAgent } from "@/lib/auth";
 import { insertRequestEvent } from "@/lib/coordination";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(
+async function handlePOST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -96,3 +97,5 @@ export async function POST(
 
   return NextResponse.json({ success: true, ...result });
 }
+
+export const POST = withMetrics("/api/agent/jobs/[id]/progress", handlePOST);

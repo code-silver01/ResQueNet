@@ -6,10 +6,11 @@ import {
   isHttpsRequest,
   UserRole,
 } from "@/lib/auth";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let targetRole: UserRole | null = null;
   try {
     const raw = await req.text();
@@ -40,3 +41,5 @@ export async function POST(req: NextRequest) {
   }
   return res;
 }
+
+export const POST = withMetrics("/api/auth/logout", handlePOST);

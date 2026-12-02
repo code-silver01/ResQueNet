@@ -5,13 +5,14 @@ import { computePriority } from "@/lib/priority";
 import { findCoordinates } from "@/lib/locations";
 import { requireApiRole } from "@/lib/auth";
 import { v4 as uuidv4 } from "uuid";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
 const SAMPLE_FLOOD_REPORT =
   "I'm stranded near a flooded road with three other people. One person is elderly and cannot walk. We need a boat or rescue team. One person needs medical help.";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const auth = await requireApiRole(req, ["citizen"]);
   if ("error" in auth) return auth.error;
 
@@ -71,3 +72,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
+
+export const POST = withMetrics("/api/demo/flood", handlePOST);

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+async function handleGET() {
   await seedDatabase();
   const db = await getDbClient();
   const requests = await db.all(`
@@ -16,3 +17,5 @@ export async function GET() {
 
   return NextResponse.json({ requests });
 }
+
+export const GET = withMetrics("/api/admin/requests", handleGET);

@@ -2,10 +2,11 @@ import { NextRequest } from "next/server";
 import { runAgentLoop } from "@/lib/agent/loop";
 import { seedDatabase } from "@/lib/db/seed";
 import { requireApiRole } from "@/lib/auth";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const auth = await requireApiRole(req, ["citizen"]);
   if ("error" in auth) return auth.error;
 
@@ -48,3 +49,5 @@ export async function GET(req: NextRequest) {
     },
   });
 }
+
+export const GET = withMetrics("/api/agent/run", handleGET);

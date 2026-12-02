@@ -209,3 +209,13 @@ CREATE TABLE IF NOT EXISTS incident_ml_analysis (
   updated_at TEXT NOT NULL,
   FOREIGN KEY(incident_id) REFERENCES incidents(id)
 );
+
+-- Lightweight application observability telemetry (non-domain, 7-day retention)
+CREATE TABLE IF NOT EXISTS api_request_metrics (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  timestamp TEXT NOT NULL,
+  method TEXT NOT NULL,
+  endpoint TEXT NOT NULL,
+  status_code INTEGER NOT NULL,
+  duration_ms REAL NOT NULL
+);

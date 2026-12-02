@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDbClient } from "@/lib/db/index";
 import { requireApiRole } from "@/lib/auth";
 import { expireDueRequests } from "@/lib/coordination";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
+async function handleGET(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -37,3 +38,5 @@ export async function GET(
     },
   });
 }
+
+export const GET = withMetrics("/api/ngo/jobs/[id]", handleGET);

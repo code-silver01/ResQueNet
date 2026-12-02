@@ -4,10 +4,11 @@ import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 import { PiMlSubmissionPayload, storePiMlResult } from "@/lib/ml/queue";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(
+async function handlePOST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -52,3 +53,5 @@ export async function POST(
     analysis_status: outcome.status,
   });
 }
+
+export const POST = withMetrics("/api/device/ml/jobs/[id]/result", handlePOST);

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   try {
     const body = await req.json();
     const requestId = String(body.request_id || "").trim();
@@ -26,3 +27,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
+
+export const POST = withMetrics("/api/portals/ngo-response", handlePOST);

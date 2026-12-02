@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 import { requireApiRole } from "@/lib/auth";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const auth = await requireApiRole(req, ["citizen", "ngo"]);
   if ("error" in auth) return auth.error;
 
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ profile });
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const auth = await requireApiRole(req, ["citizen"]);
   if ("error" in auth) return auth.error;
 
@@ -53,3 +54,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
+
+export const GET = withMetrics("/api/medical/profile", handleGET);
+export const POST = withMetrics("/api/medical/profile", handlePOST);

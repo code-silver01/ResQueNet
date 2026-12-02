@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
 import { createBroadcastRequest } from "@/lib/coordination";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const auth = await requireApiRole(req, ["district"]);
   if ("error" in auth) return auth.error;
 
@@ -30,3 +31,5 @@ export async function POST(req: NextRequest) {
     ...created,
   });
 }
+
+export const POST = withMetrics("/api/demo/sample-request", handlePOST);

@@ -4,10 +4,11 @@ import { seedDatabase } from "@/lib/db/seed";
 import { requireApiRole } from "@/lib/auth";
 import { expireDueRequests } from "@/lib/coordination";
 import { formatIncidentMlAnalysisRow } from "@/lib/ml/queue";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
+async function handleGET(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -90,3 +91,5 @@ export async function GET(
     recipients,
   });
 }
+
+export const GET = withMetrics("/api/citizen/requests/[id]", handleGET);

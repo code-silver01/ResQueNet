@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDbClient } from "@/lib/db/index";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(
+async function handlePOST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -29,3 +30,5 @@ export async function POST(
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
+
+export const POST = withMetrics("/api/admin/requests/[id]/status", handlePOST);

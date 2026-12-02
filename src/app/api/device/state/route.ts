@@ -3,10 +3,11 @@ import { seedDatabase } from "@/lib/db/seed";
 import { authenticateDevice } from "@/lib/auth";
 import { getDeviceStateForNgo } from "@/lib/coordination";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   await seedDatabase();
   const auth = await authenticateDevice(req);
   if ("error" in auth) return auth.error;
@@ -19,3 +20,5 @@ export async function GET(req: NextRequest) {
   const state = await getDeviceStateForNgo(auth.device.id, auth.device.ngo_id);
   return NextResponse.json(state);
 }
+
+export const GET = withMetrics("/api/device/state", handleGET);

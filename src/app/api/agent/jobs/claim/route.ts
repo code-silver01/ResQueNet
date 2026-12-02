@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDbClient } from "@/lib/db/index";
 import { seedDatabase } from "@/lib/db/seed";
 import { authenticateAgent } from "@/lib/auth";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const authErr = authenticateAgent(req);
   if (authErr) return authErr;
 
@@ -101,3 +102,5 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ claimed: true, ...claimed });
 }
+
+export const POST = withMetrics("/api/agent/jobs/claim", handlePOST);

@@ -5,10 +5,11 @@ import { nameSimilarity, ageRangeOverlap } from "@/lib/fuzzyMatch";
 import { SHELTER_REGISTRY_DATA, HOSPITAL_REGISTRY_DATA } from "@/lib/registriesData";
 import { requireApiRole } from "@/lib/auth";
 import { v4 as uuidv4 } from "uuid";
+import { withMetrics } from "@/lib/observability/instrumentation";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const auth = await requireApiRole(req, ["citizen", "ngo", "district"]);
   if ("error" in auth) return auth.error;
 
@@ -80,3 +81,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
+
+export const POST = withMetrics("/api/missing/search", handlePOST);
