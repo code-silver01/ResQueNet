@@ -1,9 +1,9 @@
-# Lightweight Node 20 runtime (Playwright Chromium runs on presenter laptop via `npm run agent`, not on the web container)
-FROM node:20-bookworm-slim
+# Lightweight Node 22 runtime (matches better-sqlite3@^13.2.0 engine >=22; Playwright runs locally)
+FROM node:22-bookworm-slim
 
 WORKDIR /app
 
-# Build tools needed only if native modules (better-sqlite3) compile from source
+# Build tools needed only if native modules compile from source
 RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
   && rm -rf /var/lib/apt/lists/*
@@ -16,6 +16,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY package*.json ./
 RUN npm install
 
+# Verify better-sqlite3 native binary loads cleanly on container Node ABI
+RUN node -e "const DB=require('better-sqlite3'); const d=new DB(':memory:'); d.exec('SELECT 1'); d.close(); console.log('better-sqlite3 ABI OK');"
+
 # Copy application source and schema files
 COPY . .
 
@@ -24,6 +27,7 @@ ENV HOSTNAME=0.0.0.0
 
 RUN npm run build && npm prune --omit=dev
 
+ENV NODE_OPTIONS="--max-old-space-size=320"
 EXPOSE 3000
 
 # Run Next.js directly (respects Render's injected $PORT, defaults to 3000 locally)
